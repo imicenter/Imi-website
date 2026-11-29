@@ -80,3 +80,14 @@ tbody tr:hover td{background:#fafcfb}
 .import-view .form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
 .outline{background:#fff;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-weight:600;color:var(--ink)}
 .md-area{font-family:ui-monospace,Menlo,Consolas,'Noto Sans Devanagari',monospace;font-size:13px;height:220px!important}
+
+/* ---- v3: updates, team, checkboxes ---- */
+.card label.check,dialog label.check{display:flex;align-items:center;gap:9px;font-weight:600;margin-top:6px}
+.card label.check input,dialog label.check input{width:auto;margin:0}
+#updateDialog,#teamDialog{border:0;border-radius:14px;padding:0;width:min(640px,94vw);max-height:92vh}
+#updateDialog::backdrop,#teamDialog::backdrop{background:#17363088}
+#updateDialog .form-grid,#teamDialog .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+#updateDialog .full,#teamDialog .full{grid-column:1/-1}
+#updateDialog label,#teamDialog label,#orderDialog label{font-size:12.5px;font-weight:600;color:#3f524e}
+#updateDialog input:not([type=checkbox]),#updateDialog select,#updateDialog textarea,#teamDialog input:not([type=checkbox]),#orderDialog input:not([type=checkbox]),#orderDialog select{width:100%;border:1px solid #dfe5e1;border-radius:7px;margin-top:6px;padding:10px;font:13.5px 'DM Sans',sans-serif;background:#fff}
+@media(max-width:700px){#updateDialog .form-grid,#teamDialog .form-grid{grid-template-columns:1fr}}

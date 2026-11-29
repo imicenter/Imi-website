@@ -1,10 +1,11 @@
 const $=s=>document.querySelector(s);
+const isAdmin=()=>(window.IMI_ROLE||'staff')==='admin';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pretty={identity:'Identity & documents',health:'Health & emergency',education:'Education & skills',welfare:'Welfare & support',community:'Community services'};
 const col=sevaDb.collection('services');
 const form=$('#serviceForm'),table=$('#serviceTable');let editorOpen=false;
 const dialog={showModal(){editorOpen=true;location.hash='#editor';},close(){editorOpen=false;location.hash='#services';}};
-const FIELDS=[['serviceName','name'],['serviceHindi','hi'],['serviceCategory','category'],['serviceState','state'],['serviceDesc','desc'],['serviceHindiDesc','hiDesc'],['serviceLongDesc','longDesc'],['serviceLongDescHi','longDescHi'],['serviceDocuments','documents'],['serviceDocumentsHi','documentsHi'],['serviceUrl','url'],['serviceImage','image'],['serviceType','type'],['serviceStatus','status'],['servicePrice','price'],['serviceOfferPrice','offerPrice'],['serviceCoupon','coupon'],['serviceCouponDiscount','couponDiscount'],['serviceDiscovery','discovery'],['serviceViews','views']];
+const FIELDS=[['serviceName','name'],['serviceHindi','hi'],['serviceCategory','category'],['serviceState','state'],['serviceDesc','desc'],['serviceHindiDesc','hiDesc'],['serviceLongDesc','longDesc'],['serviceLongDescHi','longDescHi'],['serviceDocuments','documents'],['serviceDocumentsHi','documentsHi'],['serviceUrl','url'],['serviceImage','image'],['serviceType','type'],['serviceStatus','status'],['servicePrice','price'],['serviceOfferPrice','offerPrice'],['serviceCoupon','coupon'],['serviceCouponDiscount','couponDiscount'],['serviceDiscovery','discovery'],['serviceViews','views'],['serviceGovFee','govFee'],['serviceFeeNote','feeNote'],['serviceBenefits','benefits'],['serviceBenefitsHi','benefitsHi'],['serviceEligibility','eligibility'],['serviceEligibilityHi','eligibilityHi'],['serviceProcess','process'],['serviceProcessHi','processHi'],['serviceFaqs','faqs'],['serviceFaqsHi','faqsHi']];
 let services=[];
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
 const slug=n=>n.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'service-'+Date.now();
@@ -17,18 +18,22 @@ function render(){
   const q=$('#tableSearch').value.toLowerCase(),f=$('#statusFilter').value;
   $('#mTotal').textContent=services.length;$('#mPub').textContent=services.filter(s=>s.status==='Published').length;$('#mDraft').textContent=services.filter(s=>s.status!=='Published').length;
   const list=services.filter(s=>(f==='all'||s.status===f)&&`${s.name} ${s.hi} ${s.state}`.toLowerCase().includes(q));
-  table.innerHTML=list.map(s=>{const st=s.status==='Published'?'Published':'Draft';const price=s.offerPrice&&s.offerPrice<s.price?s.offerPrice:s.price;return `<tr><td><strong>${esc(s.name)}</strong><small>${esc(s.hi)}</small></td><td>${esc(pretty[s.category]||s.category)}</td><td>${price?'₹'+esc(price):'–'}</td><td>${fmt(s.updatedAt)}</td><td><span class="status ${st.toLowerCase()}">${st}</span></td><td class="row-actions"><button class="edit" data-edit="${esc(s.id)}">Edit</button><button class="edit" data-link="${esc(s.id)}">Link</button><button class="edit danger" data-del="${esc(s.id)}">Delete</button></td></tr>`;}).join('')||'<tr><td colspan="6">No services yet. Click “Add service”.</td></tr>';
+  table.innerHTML=list.map(s=>{const st=s.status==='Published'?'Published':'Draft';const price=s.offerPrice&&s.offerPrice<s.price?s.offerPrice:s.price;return `<tr><td><strong>${esc(s.name)}</strong><small>${esc(s.hi)}</small></td><td>${esc(pretty[s.category]||s.category)}</td><td>${price?'₹'+esc(price):'–'}</td><td>${fmt(s.updatedAt)}</td><td><span class="status ${st.toLowerCase()}">${st}</span></td><td class="row-actions"><button class="edit" data-edit="${esc(s.id)}">Edit</button><button class="edit" data-toggle="${esc(s.id)}">${st==='Published'?'Unpublish':'Publish'}</button><button class="edit" data-feat="${esc(s.id)}" title="Featured on home">${s.featured?'★':'☆'}</button><button class="edit" data-link="${esc(s.id)}">Link</button>${isAdmin()?`<button class="edit danger" data-del="${esc(s.id)}">Delete</button>`:''}</td></tr>`;}).join('')||'<tr><td colspan="6">No services yet. Click “Add service”.</td></tr>';
 }
 table.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.edit)openEdit(b.dataset.edit);
+  if(b.dataset.toggle){const s=services.find(x=>x.id===b.dataset.toggle),to=s.status==='Published'?'Draft':'Published';
+    if(to==='Published'&&!s.url&&!confirm('No official link on this service. Publish anyway?'))return;
+    col.doc(s.id).update({status:to,updatedAt:new Date().toISOString()}).then(()=>toast(to==='Published'?'Published':'Unpublished')).catch(x=>alert('Failed: '+(x.code||x.message)));}
+  if(b.dataset.feat){const s=services.find(x=>x.id===b.dataset.feat);col.doc(s.id).update({featured:!s.featured,updatedAt:new Date().toISOString()}).then(()=>toast(s.featured?'Removed from featured':'Marked featured')).catch(x=>alert('Failed: '+(x.code||x.message)));}
   if(b.dataset.link){const s=services.find(x=>x.id===b.dataset.link);const url=location.origin+location.pathname.replace('dashboard.html','')+'service.html?id='+encodeURIComponent(s.id);navigator.clipboard?.writeText(url).then(()=>toast('Link copied'),()=>prompt('Copy link:',url));}
   if(b.dataset.del){const s=services.find(x=>x.id===b.dataset.del);if(confirm('Delete “'+s.name+'” permanently?'))col.doc(s.id).delete().then(()=>toast('Deleted')).catch(x=>alert('Delete failed: '+x.code));}
 });
 function openEdit(id){
   const s=id?services.find(x=>x.id===id):{status:'Published',type:'GOVERNMENT'};
   $('#dialogTitle').textContent=id?'Edit service':'Add a service';$('#editId').value=id||'';
-  FIELDS.forEach(([el,key])=>{$('#'+el).value=s[key]??'';});RTE.load($('#serviceLongDesc').value);dialog.showModal();
+  FIELDS.forEach(([el,key])=>{$('#'+el).value=s[key]??'';});$('#serviceFeatured').checked=!!s.featured;RTE.load($('#serviceLongDesc').value);dialog.showModal();
 }
 $('#addService').onclick=()=>openEdit(null);
 $('#tableSearch').addEventListener('input',render);$('#statusFilter').addEventListener('change',render);
@@ -36,7 +41,8 @@ form.addEventListener('submit',async e=>{
   if(e.submitter?.value==='cancel')return;
   e.preventDefault();
   const num=id=>Number($('#'+id).value)||0;
-  const obj={name:$('#serviceName').value.trim(),hi:$('#serviceHindi').value.trim(),category:$('#serviceCategory').value,state:$('#serviceState').value,desc:$('#serviceDesc').value.trim(),hiDesc:$('#serviceHindiDesc').value.trim(),longDesc:$('#serviceLongDesc').value,longDescHi:$('#serviceLongDescHi').value,documents:$('#serviceDocuments').value,documentsHi:$('#serviceDocumentsHi').value,url:$('#serviceUrl').value.trim(),image:$('#serviceImage').value.trim(),type:$('#serviceType').value,status:$('#serviceStatus').value,price:num('servicePrice'),offerPrice:num('serviceOfferPrice'),coupon:$('#serviceCoupon').value.trim().toUpperCase(),couponDiscount:num('serviceCouponDiscount'),discovery:$('#serviceDiscovery').value,views:num('serviceViews'),updatedAt:new Date().toISOString()};
+  const obj={name:$('#serviceName').value.trim(),hi:$('#serviceHindi').value.trim(),category:$('#serviceCategory').value,state:$('#serviceState').value,desc:$('#serviceDesc').value.trim(),hiDesc:$('#serviceHindiDesc').value.trim(),longDesc:$('#serviceLongDesc').value,longDescHi:$('#serviceLongDescHi').value,documents:$('#serviceDocuments').value,documentsHi:$('#serviceDocumentsHi').value,url:$('#serviceUrl').value.trim(),image:$('#serviceImage').value.trim(),type:$('#serviceType').value,status:$('#serviceStatus').value,price:num('servicePrice'),offerPrice:num('serviceOfferPrice'),coupon:$('#serviceCoupon').value.trim().toUpperCase(),couponDiscount:num('serviceCouponDiscount'),discovery:$('#serviceDiscovery').value,views:num('serviceViews'),govFee:num('serviceGovFee'),feeNote:$('#serviceFeeNote').value.trim(),featured:$('#serviceFeatured').checked,benefits:$('#serviceBenefits').value,benefitsHi:$('#serviceBenefitsHi').value,eligibility:$('#serviceEligibility').value,eligibilityHi:$('#serviceEligibilityHi').value,process:$('#serviceProcess').value,processHi:$('#serviceProcessHi').value,faqs:$('#serviceFaqs').value,faqsHi:$('#serviceFaqsHi').value,updatedAt:new Date().toISOString()};
+  if(obj.status==='Published'&&!obj.url&&!confirm('No official link added. Publish anyway?'))return;
   let id=$('#editId').value;
   if(!id){id=slug(obj.name);if(services.some(s=>s.id===id))id+='-'+Date.now();}
   const btn=$('#saveService');btn.disabled=true;btn.textContent='Saving…';
@@ -52,6 +58,7 @@ $('#signOut').onclick=out;$('#signOutMobile').onclick=out;
 const ocol=sevaDb.collection('orders');
 const oTable=$('#orderTable'),oDlg=$('#orderDialog');
 const STATUSES=['New','In progress','Completed','Cancelled'];
+let team=[];const teamLabel=m=>m?esc(m.name)+(m.branch?' · '+esc(m.branch):''):'';
 const sKey=s=>String(s||'New').toLowerCase().replace(/\s+/g,'');
 let orders=[],firstOrderLoad=true,openOrderId=null;
 const rupee=n=>'₹'+Number(n||0).toLocaleString('en-IN');
@@ -64,20 +71,21 @@ ocol.onSnapshot(snap=>{
   orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
   renderOrders();
   if(openOrderId&&oDlg.open){const o=orders.find(x=>x.id===openOrderId);if(!o)oDlg.close();}
-},err=>{oTable.innerHTML='<tr><td colspan="6">Could not load orders: '+esc(err.code||err.message)+'. Add the “orders” rules in Firestore (see firestore.rules).</td></tr>';});
+},err=>{oTable.innerHTML='<tr><td colspan="7">Could not load orders: '+esc(err.code||err.message)+'. Add the “orders” rules in Firestore (see firestore.rules).</td></tr>';});
 
 function renderOrders(){
   const q=$('#orderSearch').value.trim().toLowerCase(),f=$('#orderStatusFilter').value;
   const nNew=orders.filter(o=>(o.status||'New')==='New').length;
   $('#mNewOrders').textContent=nNew;$('#mOrders').textContent=orders.length;
   const b=$('#newBadge');b.textContent=nNew;b.hidden=!nNew;
-  const list=orders.filter(o=>(f==='all'||(o.status||'New')===f)&&`${o.orderNo} ${o.name} ${o.mobile} ${o.serviceName} ${o.serviceHi||''}`.toLowerCase().includes(q));
+  const af=$('#orderAssignFilter').value;
+  const list=orders.filter(o=>(f==='all'||(o.status||'New')===f)&&(af==='all'||(af==='none'?!o.assignedTo:o.assignedTo===af))&&`${o.orderNo} ${o.name} ${o.mobile} ${o.serviceName} ${o.serviceHi||''}`.toLowerCase().includes(q));
   oTable.innerHTML=list.map(o=>{
     const st=o.status||'New';
     const sel=`<select class="st-select s-${sKey(st)}" data-st="${esc(o.id)}">${STATUSES.map(x=>`<option${x===st?' selected':''}>${x}</option>`).join('')}</select>`;
     const amt=o.total>0?rupee(o.total)+(o.paymentStatus==='Paid'?' <small>Paid</small>':''):'<small>At centre</small>';
-    return `<tr class="${st==='New'?'is-new':''}"><td><strong>${esc(o.orderNo)}</strong><small>${esc(fmtDT(o.createdAt))}</small></td><td><strong>${esc(o.name)}</strong><small><a class="tel" href="tel:+${waNum(o.mobile)}">${esc(o.mobile)}</a></small></td><td>${esc(o.serviceName)}${o.coupon?`<small>Coupon: ${esc(o.coupon)}</small>`:''}</td><td>${amt}</td><td>${sel}</td><td class="row-actions"><button class="edit" data-view="${esc(o.id)}">View</button></td></tr>`;
-  }).join('')||'<tr><td colspan="6">No orders yet. They will appear here when customers order from the site.</td></tr>';
+    return `<tr class="${st==='New'?'is-new':''}"><td><strong>${esc(o.orderNo)}</strong><small>${esc(fmtDT(o.createdAt))}</small></td><td><strong>${esc(o.name)}</strong><small><a class="tel" href="tel:+${waNum(o.mobile)}">${esc(o.mobile)}</a></small></td><td>${esc(o.serviceName)}${o.coupon?`<small>Coupon: ${esc(o.coupon)}</small>`:''}</td><td>${amt}</td><td>${o.assignedTo?teamLabel(team.find(t=>t.id===o.assignedTo))||'<small>(removed)</small>':'<small>Unassigned</small>'}</td><td>${sel}</td><td class="row-actions"><button class="edit" data-view="${esc(o.id)}">View</button></td></tr>`;
+  }).join('')||'<tr><td colspan="7">No orders yet. They will appear here when customers order from the site.</td></tr>';
   $('#recentOrders').innerHTML=orders.slice(0,5).map(o=>`<button type="button" class="recent-row" data-view="${esc(o.id)}"><span><strong>${esc(o.name)}</strong><small>${esc(o.serviceName)}</small></span><span class="status ${sKey(o.status)}">${esc(o.status||'New')}</span><small>${esc(fmtDT(o.createdAt))}</small></button>`).join('')||'<p class="empty">No orders yet.</p>';
 }
 
@@ -86,7 +94,7 @@ oTable.addEventListener('change',e=>{
   const s=e.target.closest('select[data-st]');if(!s)return;
   ocol.doc(s.dataset.st).update({status:s.value,updatedAt:new Date().toISOString()}).then(()=>toast('Status: '+s.value)).catch(x=>{alert('Could not update: '+(x.code||x.message));renderOrders();});
 });
-$('#orderSearch').addEventListener('input',renderOrders);$('#orderStatusFilter').addEventListener('change',renderOrders);
+$('#orderAssignFilter').addEventListener('change',renderOrders);$('#orderSearch').addEventListener('input',renderOrders);$('#orderStatusFilter').addEventListener('change',renderOrders);
 
 function openOrder(id){
   const o=orders.find(x=>x.id===id);if(!o)return;openOrderId=id;
@@ -94,24 +102,28 @@ function openOrder(id){
   $('#oAddr').textContent=o.address||'–';$('#oService').textContent=o.serviceName+(o.serviceHi?' ('+o.serviceHi+')':'');
   $('#oAmount').textContent=o.total>0?rupee(o.total)+(o.coupon?' · coupon '+o.coupon:''):'Fee at centre';
   $('#oNote').textContent=o.note||'–';$('#oDate').textContent=fmtDT(o.createdAt);$('#oMethod').textContent=o.paymentMethod||'–';
+  fillAssign(o.assignedTo||'');$('#oMethodSel').value=[...$('#oMethodSel').options].some(x=>x.value===o.paymentMethod)?o.paymentMethod:'Pay at centre';$('#oTxn').value=o.txnRef||'';
+  const m=team.find(t=>t.id===o.assignedTo);$('#oStaffLine').hidden=!m;$('#oStaffTxt').textContent=m?m.name+(m.branch?' — '+m.branch:''):'';
   $('#oStatus').value=o.status||'New';$('#oPay').value=o.paymentStatus||'Pending';$('#oAdminNote').value=o.adminNote||'';
   $('#oCall').href='tel:+'+waNum(o.mobile);
   $('#oWa').href='https://wa.me/'+waNum(o.mobile)+'?text='+encodeURIComponent('नमस्ते '+(o.name||'')+', IMI Center से। आपका ऑर्डर '+o.orderNo+' ('+o.serviceName+') मिल गया है। ');
   oDlg.showModal();
 }
 $('#oClose').onclick=()=>oDlg.close();
+function fillAssign(cur){const a=$('#oAssign');a.innerHTML='<option value="">— Unassigned —</option>'+team.filter(t=>t.active!==false||t.id===cur).map(t=>`<option value="${esc(t.id)}"${t.id===cur?' selected':''}>${teamLabel(t)}</option>`).join('');}
 $('#oSave').onclick=async()=>{
   const btn=$('#oSave');btn.disabled=true;
-  try{await ocol.doc(openOrderId).update({status:$('#oStatus').value,paymentStatus:$('#oPay').value,adminNote:$('#oAdminNote').value.trim(),updatedAt:new Date().toISOString()});oDlg.close();toast('Order updated');}
+  try{await ocol.doc(openOrderId).update({status:$('#oStatus').value,paymentStatus:$('#oPay').value,adminNote:$('#oAdminNote').value.trim(),assignedTo:$('#oAssign').value,paymentMethod:$('#oMethodSel').value,txnRef:$('#oTxn').value.trim(),updatedAt:new Date().toISOString()});oDlg.close();toast('Order updated');}
   catch(x){alert('Could not save: '+(x.code||x.message));}
   btn.disabled=false;
 };
+$('#oDelete').hidden=!isAdmin();
 $('#oDelete').onclick=()=>{
   const o=orders.find(x=>x.id===openOrderId);if(!o)return;
   if(confirm('Delete order '+o.orderNo+' permanently?'))ocol.doc(o.id).delete().then(()=>{oDlg.close();toast('Order deleted');}).catch(x=>alert('Delete failed: '+(x.code||x.message)));
 };
 $('#exportOrders').onclick=()=>{
-  const cols=['orderNo','createdAt','name','mobile','address','serviceName','price','coupon','total','status','paymentStatus','paymentMethod','note','adminNote'];
+  const cols=['orderNo','createdAt','name','mobile','address','serviceName','price','coupon','total','status','paymentStatus','paymentMethod','txnRef','assignedTo','note','adminNote'];
   const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const csv='\ufeff'+[cols.join(',')].concat(orders.map(o=>cols.map(c=>cell(o[c])).join(','))).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='imi-center-orders.csv';a.click();URL.revokeObjectURL(a.href);
@@ -119,9 +131,9 @@ $('#exportOrders').onclick=()=>{
 
 
 /* ================= PAGES (sidebar tabs) ================= */
-const VIEWS=['overview','orders','services','editor'];
+const VIEWS=['overview','orders','services','updates','team','editor'];
 function route(){
-  let v=(location.hash||'#overview').slice(1);if(!VIEWS.includes(v))v='overview';
+  let v=(location.hash||'#overview').slice(1);if(!VIEWS.includes(v))v='overview';if(v==='team'&&!isAdmin())v='overview';
   if(v==='editor'&&!editorOpen){location.hash='#services';return;}
   document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('active',a.dataset.nav===(v==='editor'?'services':v)));
@@ -211,10 +223,12 @@ function impNormalize(raw){
   const o={},w=[];
   if(!raw||typeof raw!=='object'||Array.isArray(raw))return{o,w,err:'Each service must be a JSON object { ... }.'};
   const has=k=>raw[k]!==undefined&&raw[k]!==null&&raw[k]!=='';
-  ['name','hi','desc','hiDesc','url','image','discovery'].forEach(k=>{if(has(k))o[k]=String(raw[k]).trim();});
+  ['name','hi','desc','hiDesc','url','image','discovery','feeNote'].forEach(k=>{if(has(k))o[k]=String(raw[k]).trim();});
   ['longDesc','longDescHi'].forEach(k=>{if(has(k))o[k]=impText2(raw[k]).trim();});
-  ['documents','documentsHi'].forEach(k=>{if(has(k))o[k]=impLines(raw[k]);});
-  ['price','offerPrice','couponDiscount','views'].forEach(k=>{if(has(k)){const n=Number(raw[k]);if(Number.isFinite(n)&&n>=0)o[k]=n;else w.push(k+' must be a number');}});
+  ['documents','documentsHi','benefits','benefitsHi','eligibility','eligibilityHi','process','processHi'].forEach(k=>{if(has(k))o[k]=impLines(raw[k]);});
+  ['faqs','faqsHi'].forEach(k=>{if(has(k))o[k]=Array.isArray(raw[k])?raw[k].map(f=>f&&typeof f==='object'?'Q: '+(f.q||f.question||'')+'\nA: '+(f.a||f.answer||''):String(f)).join('\n\n'):String(raw[k]);});
+  if(raw.featured!==undefined)o.featured=raw.featured===true||String(raw.featured).toLowerCase()==='true';
+  ['price','offerPrice','couponDiscount','views','govFee'].forEach(k=>{if(has(k)){const n=Number(raw[k]);if(Number.isFinite(n)&&n>=0)o[k]=n;else w.push(k+' must be a number');}});
   if(has('coupon'))o.coupon=String(raw.coupon).trim().toUpperCase();
   if(has('category')){const c=String(raw.category).toLowerCase().trim();if(IMP_CATS.includes(c))o.category=c;else w.push('category "'+raw.category+'" not valid (use '+IMP_CATS.join(', ')+')');}
   if(has('state')){const st=IMP_STATES.find(x=>x.toLowerCase()===String(raw.state).toLowerCase().trim());if(st)o.state=st;else w.push('state "'+raw.state+'" is not in the Coverage list');}
@@ -246,7 +260,7 @@ function impFill(o){
     $('#editId').value=sameId;$('#dialogTitle').textContent='Edit service';
     toast('A service with this name exists — updating it');
   }
-  FIELDS.forEach(([el,key])=>{if(o[key]!==undefined)$('#'+el).value=o[key];});
+  FIELDS.forEach(([el,key])=>{if(o[key]!==undefined)$('#'+el).value=o[key];});if(o.featured!==undefined)$('#serviceFeatured').checked=o.featured;
   RTE.load($('#serviceLongDesc').value);
 }
 async function impRun(){

@@ -6,13 +6,13 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const CAT={identity:['पहचान व दस्तावेज़','IDENTITY & DOCUMENTS'],health:['स्वास्थ्य व आपातकाल','HEALTH & EMERGENCY'],education:['शिक्षा व कौशल','EDUCATION & SKILLS'],welfare:['कल्याण व सहायता','WELFARE & SUPPORT'],community:['सामुदायिक सेवाएँ','COMMUNITY SERVICES']};
 const T={
 hi:{visualNote:'आवेदन से पहले आपकी गाइड',loading:'लोड हो रहा है…',services:'सेवाएँ',help:'मदद',back:'← सेवाओं पर वापस जाएँ',email:'ईमेल',copy:'लिंक कॉपी करें',copied:'लिंक कॉपी हो गया!',getTitle:'यह सेवा पाएँ',apply:'लागू करें',total:'कुल राशि',askWa:'WhatsApp पर पूछें',call:'कॉल करें',
- payNote:'अभी भुगतान केंद्र पर होगा। ऑनलाइन भुगतान जल्द शुरू होगा।',about:'इस सेवा के बारे में',docs:'ज़रूरी दस्तावेज़',know:'ध्यान रखें',k1:'आवेदन से पहले पात्रता और ज़रूरी दस्तावेज़ जाँच लें।',k2:'जहाँ आधिकारिक लिंक दिया हो, वहीं की जानकारी को सही मानें।',k3:'किसी को भी अपना OTP, पासवर्ड या खाते की जानकारी न बताएँ।',
+ payNote:'अभी भुगतान केंद्र पर होगा। ऑनलाइन भुगतान जल्द शुरू होगा।',about:'इस सेवा के बारे में',docs:'ज़रूरी दस्तावेज़',benT:'लाभ',eligT:'पात्रता',procT:'आवेदन की प्रक्रिया',faqT:'अक्सर पूछे जाने वाले सवाल',govFee:'सरकारी / आधिकारिक शुल्क',know:'ध्यान रखें',k1:'आवेदन से पहले पात्रता और ज़रूरी दस्तावेज़ जाँच लें।',k2:'जहाँ आधिकारिक लिंक दिया हो, वहीं की जानकारी को सही मानें।',k3:'किसी को भी अपना OTP, पासवर्ड या खाते की जानकारी न बताएँ।',
  officialT:'आधिकारिक स्रोत',officialP:'सबसे नई पात्रता, शुल्क और दस्तावेज़ की जानकारी के लिए आधिकारिक वेबसाइट देखें।',officialBtn:'वेबसाइट खोलें ↗',info:'सेवा जानकारी',coverage:'लागू क्षेत्र',type:'प्रकार',footer:'सार्वजनिक सेवाएँ, अब और आसान।',
  gov:'सरकारी',pvt:'गैर-सरकारी',india:'पूरा भारत',orderPrice:'IMI Center से आवेदन करवाएँ',orderFree:'IMI Center से आवेदन करवाएँ',feeAtCentre:'शुल्क केंद्र पर बताया जाएगा',fee:'सेवा शुल्क',
  couponOk:p=>`कूपन लगा: ${p}% छूट`,couponBad:'कूपन कोड सही नहीं है',couponEmpty:'कूपन कोड लिखें',srcGov:'आधिकारिक सेवा जानकारी',
  nfT:'यह सेवा नहीं मिली',nfP:'हो सकता है यह सेवा हटा दी गई हो या अभी उपलब्ध न हो। आप सीधे हमसे पूछ सकते हैं।',nfBtn:'WhatsApp पर पूछें',waAsk:'नमस्ते, मुझे इस सेवा की जानकारी चाहिए: ',share:'इस सेवा की जानकारी देखें: '},
 en:{visualNote:'Your guide, before you apply',loading:'Loading…',services:'Services',help:'Help',back:'← Back to services',email:'Email',copy:'Copy link',copied:'Link copied!',getTitle:'Get this service',apply:'Apply',total:'Total payable',askWa:'Ask on WhatsApp',call:'Call us',
- payNote:'Pay at the centre for now. Online payment is coming soon.',about:'About this service',docs:'Required documents',know:'What you should know',k1:'Review eligibility and required documents before applying.',k2:'Use the official source wherever an official link is provided.',k3:'Never share OTPs, passwords or sensitive account details.',
+ payNote:'Pay at the centre for now. Online payment is coming soon.',about:'About this service',docs:'Required documents',benT:'Benefits',eligT:'Eligibility',procT:'How to apply',faqT:'Frequently asked questions',govFee:'Government / official fee',know:'What you should know',k1:'Review eligibility and required documents before applying.',k2:'Use the official source wherever an official link is provided.',k3:'Never share OTPs, passwords or sensitive account details.',
  officialT:'Official source',officialP:'Check the official website for the latest eligibility, fee and document requirements.',officialBtn:'Open website ↗',info:'SERVICE INFORMATION',coverage:'Coverage',type:'Type',footer:'Public services, made simpler.',
  gov:'Government',pvt:'Non-government',india:'All India',orderPrice:'Apply through IMI Center',orderFree:'Apply through IMI Center',feeAtCentre:'Fee will be told at the centre',fee:'Service fee',
  couponOk:p=>`Coupon applied: ${p}% off`,couponBad:'Invalid coupon code',couponEmpty:'Enter a coupon code',srcGov:'Official service information',
@@ -100,6 +100,11 @@ function paint(){
   $('#about').innerHTML=rich(long)||`<p>${esc(ds)}</p>`;
   const docs=String(lang==='hi'&&svc.documentsHi?svc.documentsHi:(svc.documents||'')).split(/\r?\n/).map(x=>x.trim().replace(/^[-•]\s*/,'')).filter(Boolean);
   $('#docsSec').hidden=!docs.length;$('#docs').innerHTML=docs.map(d=>`<li>${esc(d)}</li>`).join('');
+  const lines=k=>String(lang==='hi'&&svc[k+'Hi']?svc[k+'Hi']:(svc[k]||'')).split(/\r?\n/).map(x=>x.trim().replace(/^([-•]|\d+[.)])\s*/,'')).filter(Boolean);
+  [['ben','benefits'],['elig','eligibility'],['proc','process']].forEach(([id,k])=>{const a=lines(k);$('#'+id+'Sec').hidden=!a.length;$('#'+id).innerHTML=a.map(x=>`<li>${inline(x)}</li>`).join('');});
+  const faqs=String(lang==='hi'&&svc.faqsHi?svc.faqsHi:(svc.faqs||'')).split(/\r?\n\s*\r?\n/).map(b=>{const m=b.match(/^\s*Q[:.]\s*([\s\S]*?)\r?\n\s*A[:.]\s*([\s\S]*)$/i);return m?{q:m[1].trim(),a:m[2].trim()}:null;}).filter(Boolean);
+  $('#faqSec').hidden=!faqs.length;$('#faq').innerHTML=faqs.map(f=>`<details class="faq-item"><summary>${esc(f.q)}</summary><p>${inline(f.a)}</p></details>`).join('');
+  const gf=Number(svc.govFee)||0;$('#govFeeRow').hidden=!(gf>0||svc.feeNote);$('#govFeeVal').textContent=[gf>0?money(gf):'',svc.feeNote||''].filter(Boolean).join(' — ');
   const url=/^https?:\/\//.test(svc.url||'')?svc.url:'';
   $('#officialSec').hidden=!url;if(url)$('#officialLink').href=url;
   const img=/^https?:\/\//.test(svc.image||'')?svc.image:'';

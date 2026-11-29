@@ -30,6 +30,8 @@
 .guide-cover{background:#1b6d59;gap:11px}.guide-cover span{font:700 10px 'DM Sans',sans-serif;letter-spacing:1.4px}
 .guide-cover b{font:400 17px/1.25 Georgia,'Noto Sans Devanagari',serif;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .guide-cover small{font:700 8px 'DM Sans',sans-serif;letter-spacing:.8px;margin-top:auto}
+.content-card ol{padding-left:22px;line-height:1.7}.content-card ol li{margin-bottom:8px}
+.faq-item{border-bottom:1px solid var(--line);padding:12px 0}.faq-item summary{cursor:pointer;font-weight:700}.faq-item p{margin:8px 0 0;color:var(--muted);line-height:1.6}
 </style>
 </head>
 <body>
@@ -52,8 +54,12 @@
       <article class="content-card">
         <img class="svc-img" id="svcImg" alt="" hidden>
         <section><h2 data-i18n="about">इस सेवा के बारे में</h2><div id="about"></div></section>
+        <section id="benSec" hidden><h2 data-i18n="benT">लाभ</h2><ul id="ben"></ul></section>
+        <section id="eligSec" hidden><h2 data-i18n="eligT">पात्रता</h2><ul id="elig"></ul></section>
+        <section id="procSec" hidden><h2 data-i18n="procT">आवेदन की प्रक्रिया</h2><ol id="proc"></ol></section>
         <section id="docsSec" hidden><h2 data-i18n="docs">ज़रूरी दस्तावेज़</h2><ul id="docs"></ul></section>
         <section><h2 data-i18n="know">ध्यान रखें</h2><ul><li data-i18n="k1">आवेदन से पहले पात्रता और ज़रूरी दस्तावेज़ जाँच लें।</li><li data-i18n="k2">जहाँ आधिकारिक लिंक दिया हो, वहीं की जानकारी को सही मानें।</li><li data-i18n="k3">किसी को भी अपना OTP, पासवर्ड या खाते की जानकारी न बताएँ।</li></ul></section>
+      <section id="faqSec" hidden><h2 data-i18n="faqT">अक्सर पूछे जाने वाले सवाल</h2><div id="faq"></div></section>
       </article>
       <aside class="side-info">
         <section class="buy-card">
@@ -66,7 +72,7 @@
         <p class="buy-note" data-i18n="payNote">अभी भुगतान केंद्र पर होगा। ऑनलाइन भुगतान जल्द शुरू होगा।</p>
       </section>
         <section id="officialSec" hidden><h2 data-i18n="officialT">आधिकारिक स्रोत</h2><p data-i18n="officialP">सबसे नई पात्रता, शुल्क और दस्तावेज़ की जानकारी के लिए आधिकारिक वेबसाइट देखें।</p><a class="primary wide" id="officialLink" target="_blank" rel="noopener" data-i18n="officialBtn">वेबसाइट खोलें ↗</a></section>
-        <section><p class="mini-label" data-i18n="info">सेवा जानकारी</p><dl><div><dt data-i18n="coverage">लागू क्षेत्र</dt><dd id="coverage"></dd></div><div><dt data-i18n="type">प्रकार</dt><dd id="typeVal"></dd></div></dl></section>
+        <section><p class="mini-label" data-i18n="info">सेवा जानकारी</p><dl><div id="govFeeRow" hidden><dt data-i18n="govFee">सरकारी / आधिकारिक शुल्क</dt><dd id="govFeeVal"></dd></div><div><dt data-i18n="coverage">लागू क्षेत्र</dt><dd id="coverage"></dd></div><div><dt data-i18n="type">प्रकार</dt><dd id="typeVal"></dd></div></dl></section>
       </aside>
     </div>
   </div>

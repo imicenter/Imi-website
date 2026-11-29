@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Updates | IMI CENTER</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.upd-wrap{max-width:900px;margin:0 auto;padding:28px 18px 70px}
+.upd-wrap h1{font:400 34px Georgia,'Noto Sans Devanagari',serif;margin:6px 0 6px}
+.upd-wrap .sub{color:var(--muted);margin:0 0 22px;line-height:1.6}
+.upd-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.upd-tabs button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 14px;font:600 13px 'DM Sans','Noto Sans Devanagari',sans-serif;color:var(--ink);cursor:pointer}
+.upd-tabs button.on{background:#1b6d59;border-color:#1b6d59;color:#fff}
+.upd-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:12px}
+.upd-card .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:12px}
+.upd-card .ty{background:#e2f2e9;color:#1b6d59;font-weight:700;padding:3px 9px;border-radius:12px}
+.upd-card .pin{color:#b8501f;font-weight:700}
+.upd-card h3{margin:0 0 6px;font-size:18px;line-height:1.35}
+.upd-card p{margin:0 0 10px;color:var(--muted);line-height:1.6;white-space:pre-line}
+.upd-meta{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:#3f524e;margin-bottom:12px}
+.upd-meta b{color:var(--ink)}.upd-meta .late{color:#b42318}
+.upd-links{display:flex;gap:10px;flex-wrap:wrap}
+.upd-links a{font-weight:700;font-size:13px;text-decoration:none;border-radius:7px;padding:9px 13px}
+.upd-links .src{background:#ef7543;color:#fff}.upd-links .l2{border:1px solid var(--line);color:var(--ink);background:#fff}
+.upd-empty{text-align:center;color:var(--muted);padding:50px 0}
+</style>
+</head>
+<body>
+<header class="topbar"><a class="brand" href="index.html" aria-label="IMI CENTER home"><span class="brand-mark">I</span><span>IMI <span class="accent">CENTER</span></span></a><nav><a href="index.html#services" id="navSvc">सेवाएँ</a></nav><button class="language" id="languageToggle" type="button">English</button></header>
+<main class="upd-wrap">
+  <h1 id="h1">ताज़ा अपडेट्स</h1>
+  <p class="sub" id="sub">नौकरी, एडमिशन, एडमिट कार्ड, रिज़ल्ट और ज़रूरी तारीखें। हर अपडेट के साथ आधिकारिक स्रोत का लिंक है — आवेदन से पहले वहीं जाँच लें।</p>
+  <div class="upd-tabs" id="tabs"></div>
+  <div id="list"><p class="upd-empty">लोड हो रहा है…</p></div>
+</main>
+<footer><a class="brand" href="index.html"><span class="brand-mark">I</span><span>IMI <span class="accent">CENTER</span></span></a><span id="foot">सार्वजनिक सेवाएँ, अब और आसान।</span><span>© 2026 IMI CENTER</span></footer>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TYPES={job:['नौकरी','Jobs'],admission:['एडमिशन','Admissions'],admit:['एडमिट कार्ड','Admit cards'],result:['रिज़ल्ट','Results'],date:['ज़रूरी तारीखें','Important dates'],notice:['सूचना','Announcements']};
+const L={hi:{h1:'ताज़ा अपडेट्स',sub:'नौकरी, एडमिशन, एडमिट कार्ड, रिज़ल्ट और ज़रूरी तारीखें। हर अपडेट के साथ आधिकारिक स्रोत का लिंक है — आवेदन से पहले वहीं जाँच लें।',all:'सभी',none:'अभी कोई अपडेट नहीं है।',last:'अंतिम तिथि',posted:'जारी',src:'आधिकारिक स्रोत ↗',passed:'(बीत चुकी)',pin:'📌 ज़रूरी',svc:'सेवाएँ',foot:'सार्वजनिक सेवाएँ, अब और आसान।',tog:'English',err:'अपडेट्स लोड नहीं हो सके।'},
+en:{h1:'Latest updates',sub:'Jobs, admissions, admit cards, results and important dates. Every update links to its official source — please verify there before you apply.',all:'All',none:'No updates right now.',last:'Last date',posted:'Posted',src:'Official source ↗',passed:'(passed)',pin:'📌 Important',svc:'Services',foot:'Public services, made simpler.',tog:'हिंदी',err:'Could not load updates.'}};
+let lang=localStorage.getItem('imiLang')==='en'?'en':'hi',tab='all',data=[];
+const t=k=>L[lang][k];
+const fmt=d=>{if(!d)return '';const x=new Date(d+'T00:00:00');return isNaN(x)?d:x.toLocaleDateString(lang==='hi'?'hi-IN':'en-IN',{day:'numeric',month:'short',year:'numeric'});};
+const safe=u=>/^https?:\/\//.test(u||'')?u:'';
+const today=new Date().toISOString().slice(0,10);
+function paint(){
+  document.documentElement.lang=lang;$('#h1').textContent=t('h1');$('#sub').textContent=t('sub');$('#navSvc').textContent=t('svc');$('#foot').textContent=t('foot');$('#languageToggle').textContent=t('tog');
+  document.title=t('h1')+' | IMI CENTER';
+  const present=Object.keys(TYPES).filter(k=>data.some(u=>u.type===k));
+  $('#tabs').innerHTML=['all',...present].map(k=>`<button data-k="${k}" class="${k===tab?'on':''}">${k==='all'?t('all'):TYPES[k][lang==='hi'?0:1]}</button>`).join('');
+  const list=data.filter(u=>tab==='all'||u.type===tab);
+  $('#list').innerHTML=list.length?list.map(u=>{
+    const name=lang==='hi'&&u.hi?u.hi:u.name,desc=lang==='hi'&&u.descHi?u.descHi:u.desc;
+    const late=u.lastDate&&u.lastDate<today;
+    return `<article class="upd-card"><div class="top"><span class="ty">${esc((TYPES[u.type]||TYPES.notice)[lang==='hi'?0:1])}</span>${u.pinned?`<span class="pin">${t('pin')}</span>`:''}${u.org?`<span>${esc(u.org)}</span>`:''}</div><h3>${esc(name)}</h3>${desc?`<p>${esc(desc)}</p>`:''}<div class="upd-meta">${u.postDate?`<span>${t('posted')}: <b>${esc(fmt(u.postDate))}</b></span>`:''}${u.lastDate?`<span>${t('last')}: <b class="${late?'late':''}">${esc(fmt(u.lastDate))}</b> ${late?t('passed'):''}</span>`:''}</div><div class="upd-links"><a class="src" target="_blank" rel="noopener noreferrer" href="${esc(safe(u.sourceUrl))}">${t('src')}</a>${safe(u.link2)?`<a class="l2" target="_blank" rel="noopener noreferrer" href="${esc(u.link2)}">Link ↗</a>`:''}</div></article>`;
+  }).join(''):`<p class="upd-empty">${t('none')}</p>`;
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tab=b.dataset.k;paint();}});
+$('#languageToggle').onclick=()=>{lang=lang==='hi'?'en':'hi';localStorage.setItem('imiLang',lang);paint();};
+paint();
+firebase.initializeApp(window.IMI_FIREBASE);
+firebase.firestore().collection('updates').where('status','==','Published').get().then(snap=>{
+  data=snap.docs.map(d=>({id:d.id,...d.data()})).filter(u=>safe(u.sourceUrl))
+    .sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(b.postDate||'').localeCompare(a.postDate||''));
+  paint();
+}).catch(e=>{console.warn(e);$('#list').innerHTML=`<p class="upd-empty">${t('err')}</p>`;});
+})();
+</script>
+</body>
+</html>
