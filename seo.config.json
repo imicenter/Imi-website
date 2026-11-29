@@ -1,0 +1,14 @@
+{
+  "brand": "IMI Center",
+  "brandLong": "IMI Center (Internet Multi Information Center)",
+  "streetAddress": "तुलसी नगर",
+  "locality": "पडरौना",
+  "region": "उत्तर प्रदेश",
+  "country": "IN",
+  "ogImage": "assets/hero-1600.webp",
+  "special": {
+    "Aadhaar services": "service-details.html",
+    "Fresh passport application": "passport.html"
+  },
+  "staticPages": ["privacy.html", "terms.html", "refund.html", "passport.html", "service-details.html"]
+}

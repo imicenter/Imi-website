@@ -19,7 +19,7 @@ en:{svc:'services',none:'No service found. Try another search or message us on W
 let lang=localStorage.getItem('imiLang')||'hi',cat='all',kind='all';
 const t=k=>T[lang][k];
 const wa=(text='नमस्ते, मुझे जानकारी चाहिए')=>`https://wa.me/${SITE.whatsapp||''}?text=${encodeURIComponent(text)}`;
-const link=s=>s.name==='Aadhaar services'?'service-details.html':s.name==='Fresh passport application'?'passport.html':(s.id?'service.html?id='+encodeURIComponent(s.id):'service.html?name='+encodeURIComponent(s.name));
+const link=s=>s.name==='Aadhaar services'?'service-details.html':s.name==='Fresh passport application'?'passport.html':(s.id?'services/'+encodeURIComponent(s.id)+'/':'service.html?name='+encodeURIComponent(s.name));
 function render(){
   const q=$('#searchInput').value.trim().toLowerCase(),st=$('#stateFilter').value;
   const list=services.filter(s=>s.status!=='Draft'&&(cat==='all'||s.category===cat)&&(kind==='all'||(kind==='gov')===(s.type==='GOVERNMENT'))&&(st==='all'||s.state===st||s.state==='All India')&&(!q||`${s.name} ${s.hi} ${s.desc} ${s.hiDesc}`.toLowerCase().includes(q)));

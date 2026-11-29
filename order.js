@@ -6,13 +6,19 @@
   const T={
     hi:{title:'ऑर्डर करें',service:'सेवा',amount:'कुल राशि',free:'शुल्क केंद्र पर बताया जाएगा',name:'आपका नाम',mobile:'मोबाइल नंबर',address:'गाँव / पता (वैकल्पिक)',note:'कोई खास बात (वैकल्पिक)',
       pay:'अभी भुगतान केंद्र पर होगा। ऑनलाइन भुगतान जल्द शुरू होगा।',submit:'ऑर्डर भेजें',sending:'भेजा जा रहा है…',cancel:'रद्द करें',
-      errName:'कृपया अपना पूरा नाम लिखें।',errMobile:'सही 10 अंकों का मोबाइल नंबर लिखें।',errWait:'कृपया कुछ सेकंड रुककर फिर कोशिश करें।',
+      errName:'कृपया अपना पूरा नाम लिखें।',errConsent:'ऑर्डर भेजने के लिए नियम व शर्तों से सहमत होना ज़रूरी है।',
+      hint:'कृपया यहाँ आधार/पैन नंबर, OTP, पासवर्ड, बैंक या कार्ड की जानकारी न लिखें। ज़रूरी दस्तावेज़ हमारी टीम आपसे संपर्क करके बताएगी।',
+      fees:'सेवा शुल्क और सरकारी शुल्क अलग-अलग होते हैं। पात्रता और स्वीकृति संबंधित सरकारी विभाग के निर्णय पर निर्भर है।',
+      consent:(r)=>`मैंने <a href="${r}terms.html" target="_blank" rel="noopener">नियम व शर्तें</a>, <a href="${r}refund.html" target="_blank" rel="noopener">रिफ़ंड नीति</a> और <a href="${r}privacy.html" target="_blank" rel="noopener">गोपनीयता नीति</a> पढ़ ली हैं और मैं सहमत हूँ।`,errMobile:'सही 10 अंकों का मोबाइल नंबर लिखें।',errWait:'कृपया कुछ सेकंड रुककर फिर कोशिश करें।',
       errSend:'ऑर्डर नहीं जा सका। कृपया नीचे WhatsApp से भेज दें।',doneTitle:'ऑर्डर मिल गया ✓',doneText:'हमारी टीम जल्द ही इसी नंबर पर आपसे संपर्क करेगी।',
       orderNo:'ऑर्डर नंबर',wa:'WhatsApp पर भी भेजें',close:'बंद करें',coupon:'कूपन',
       waMsg:(o)=>`नमस्ते, मैंने वेबसाइट पर ऑर्डर किया है।\nऑर्डर नंबर: ${o.orderNo}\nसेवा: ${o.serviceName}\nनाम: ${o.name}\nमोबाइल: ${o.mobile}`},
     en:{title:'Place your order',service:'Service',amount:'Total amount',free:'Fee will be told at the centre',name:'Your name',mobile:'Mobile number',address:'Village / address (optional)',note:'Anything we should know (optional)',
       pay:'Pay at the centre for now. Online payment is coming soon.',submit:'Send order',sending:'Sending…',cancel:'Cancel',
-      errName:'Please enter your full name.',errMobile:'Enter a valid 10-digit mobile number.',errWait:'Please wait a few seconds and try again.',
+      errName:'Please enter your full name.',errConsent:'You must agree to the terms to send the order.',
+      hint:'Please do not write Aadhaar/PAN numbers, OTPs, passwords, or bank/card details here. Our team will tell you which documents are needed when they contact you.',
+      fees:'Service fee and government fee are separate. Eligibility and approval depend on the decision of the concerned government department.',
+      consent:(r)=>`I have read the <a href="${r}terms.html" target="_blank" rel="noopener">Terms</a>, <a href="${r}refund.html" target="_blank" rel="noopener">Refund policy</a> and <a href="${r}privacy.html" target="_blank" rel="noopener">Privacy policy</a>, and I agree.`,errMobile:'Enter a valid 10-digit mobile number.',errWait:'Please wait a few seconds and try again.',
       errSend:'Could not send the order. Please send it on WhatsApp below.',doneTitle:'Order received ✓',doneText:'Our team will contact you on this number shortly.',
       orderNo:'Order number',wa:'Also send on WhatsApp',close:'Close',coupon:'Coupon',
       waMsg:(o)=>`Hello, I placed an order on the website.\nOrder no: ${o.orderNo}\nService: ${o.serviceName}\nName: ${o.name}\nMobile: ${o.mobile}`}
@@ -34,6 +40,10 @@
   .imo input:focus,.imo textarea:focus{border-color:#e96935}
   .imo textarea{min-height:64px;resize:vertical}
   .imo .hp{position:absolute;left:-9999px;opacity:0;height:0;width:0}
+  .imo-hint{font-size:12px;color:#64766f;margin:8px 0 0;line-height:1.55}
+  .imo .imo-consent{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:13px;color:#173630;margin-top:14px;line-height:1.55}
+  .imo .imo-consent input{width:18px;height:18px;margin:2px 0 0;flex:none;padding:0;accent-color:#e96935}
+  .imo .imo-consent a{color:#e96935;font-weight:700}
   .imo-pay{font-size:12px;color:#64766f;margin:14px 0 0;line-height:1.5}
   .imo-err{color:#b42318;font-size:13px;min-height:18px;margin:10px 0 0}
   .imo-act{display:flex;gap:10px;margin-top:8px}
@@ -74,8 +84,10 @@
       <label>${esc(t('mobile'))}<input id="imoMobile" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" required></label>
       <label>${esc(t('address'))}<input id="imoAddr" autocomplete="street-address" maxlength="300"></label>
       <label>${esc(t('note'))}<textarea id="imoNote" maxlength="500"></textarea></label>
+      <p class="imo-hint">${esc(t('hint'))}</p>
       <input class="hp" id="imoHp" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <p class="imo-pay">${esc(t('pay'))}</p>
+      <p class="imo-pay">${esc(t('pay'))} ${esc(t('fees'))}</p>
+      <label class="imo-consent"><input type="checkbox" id="imoConsent"><span>${T[lang()].consent(window.IMI_ROOT||'')}</span></label>
       <p class="imo-err" id="imoErr" role="alert"></p>
       <div class="imo-act"><button type="button" class="imo-btn imo-no" id="imoCancel">${esc(t('cancel'))}</button><button class="imo-btn imo-go" id="imoGo">${esc(t('submit'))}</button></div>
     </form>`;
@@ -83,6 +95,8 @@
     body.querySelector('#imoMobile').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,10);});
     body.querySelector('#imoForm').addEventListener('submit',submit);
   }
+
+  function pageName(){const seg=location.pathname.replace(/\/$/,'').split('/').pop()||'';if(/\.html$/.test(seg))return seg.slice(0,100);return location.pathname.includes('/services/')?('services/'+seg).slice(0,100):'index.html';}
 
   function waLink(text){return `https://wa.me/${SITE.whatsapp||''}?text=${encodeURIComponent(text)}`;}
 
@@ -94,6 +108,7 @@
     const name=$('imoName').value.trim(),mobile=$('imoMobile').value.trim();
     if(name.length<2){err.textContent=t('errName');$('imoName').focus();return;}
     if(!/^[6-9]\d{9}$/.test(mobile)){err.textContent=t('errMobile');$('imoMobile').focus();return;}
+    if(!$('imoConsent').checked){err.textContent=t('errConsent');$('imoConsent').focus();return;}
     const last=Number(localStorage.getItem('imiLastOrder')||0);
     if(Date.now()-last<15000){err.textContent=t('errWait');return;}
     const s=cur,o={
@@ -101,7 +116,7 @@
       price:Number(s.price)||0,coupon:String(s.coupon||''),total:Number(s.total)||0,
       name,mobile,address:$('imoAddr').value.trim(),note:$('imoNote').value.trim(),
       status:'New',paymentStatus:'Pending',paymentMethod:'Pay at centre',
-      page:location.pathname.split('/').pop()||'index.html',lang:lang(),createdAt:new Date().toISOString()
+      page:pageName(),lang:lang(),consent:true,termsVersion:'2026-11',createdAt:new Date().toISOString()
     };
     btn.disabled=true;btn.textContent=t('sending');
     try{

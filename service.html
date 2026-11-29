@@ -3,9 +3,11 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Service details | IMI CENTER</title>
+<meta name="description" content="IMI Center, तुलसी नगर पडरौना — सेवा की जानकारी, ज़रूरी दस्तावेज़, शुल्क और आवेदन प्रक्रिया।">
+<meta name="robots" content="noindex,follow">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="service-details.css">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="service-details.css"><link rel="stylesheet" href="trust.css">
 <style>
 .buy-card h2{margin:0 0 6px}
 .buy-price{font:700 30px 'DM Sans',sans-serif;color:var(--deep)}
@@ -44,6 +46,7 @@
         <h1 id="title"></h1>
         <p class="lead" id="description"></p>
         <p class="verified" id="srcLine" hidden><span>✓</span><span id="srcText"></span></p>
+        <p class="updated-line" id="updatedLine"></p>
         <div class="share-actions"><button id="shareWhatsApp" type="button">WhatsApp</button><button id="shareEmail" type="button" data-i18n="email">Email</button><button id="copyLink" type="button" data-i18n="copy">Copy link</button></div>
       </div>
       <div class="passport-visual guide-visual" aria-hidden="true"><div class="passport-cover guide-cover"><span>IMI CENTER</span><b id="coverName"></b><small id="coverCat"></small><i>✦</i></div><span class="visual-note" data-i18n="visualNote">आवेदन से पहले आपकी गाइड</span></div>
@@ -53,7 +56,15 @@
         <img class="svc-img" id="svcImg" alt="" hidden>
         <section><h2 data-i18n="about">इस सेवा के बारे में</h2><div id="about"></div></section>
         <section id="docsSec" hidden><h2 data-i18n="docs">ज़रूरी दस्तावेज़</h2><ul id="docs"></ul></section>
-        <section><h2 data-i18n="know">ध्यान रखें</h2><ul><li data-i18n="k1">आवेदन से पहले पात्रता और ज़रूरी दस्तावेज़ जाँच लें।</li><li data-i18n="k2">जहाँ आधिकारिक लिंक दिया हो, वहीं की जानकारी को सही मानें।</li><li data-i18n="k3">किसी को भी अपना OTP, पासवर्ड या खाते की जानकारी न बताएँ।</li></ul></section>
+        <section id="feeSec"><h2 data-i18n="feeT">शुल्क की जानकारी</h2>
+          <div class="fee-box"><div class="fee-row"><span data-i18n="feeSvc">IMI Center सेवा शुल्क</span><b id="feeSvcVal"></b></div><div class="fee-row"><span data-i18n="feeGov">सरकारी / आधिकारिक शुल्क</span><b id="feeGovVal"></b></div><div class="fee-row" id="feeTimeRow" hidden><span data-i18n="feeTime">अनुमानित समय</span><b id="feeTimeVal"></b></div></div>
+          <p class="fee-note" data-i18n="feeNote">सेवा शुल्क हमारी सहायता (फ़ॉर्म भरना, दस्तावेज़ जाँच, आवेदन में मदद) का है। सरकारी शुल्क अलग है और संबंधित विभाग द्वारा तय किया जाता है।</p>
+          <p class="fee-note" style="margin-top:8px"><a href="refund.html"><span class="l-hi">रिफ़ंड व रद्दीकरण की शर्तें →</span><span class="l-en">Refund &amp; cancellation terms →</span></a></p>
+        </section>
+        <section id="faqSec" hidden><h2 data-i18n="faqT">अक्सर पूछे जाने वाले प्रश्न</h2><div id="faq"></div></section>
+        <section><h2 data-i18n="know">ध्यान रखें</h2><ul><li data-i18n="k1">आवेदन से पहले पात्रता और ज़रूरी दस्तावेज़ जाँच लें।</li><li data-i18n="k2">जहाँ आधिकारिक लिंक दिया हो, वहीं की जानकारी को सही मानें।</li><li data-i18n="k3">किसी को भी अपना OTP, पासवर्ड या खाते की जानकारी न बताएँ।</li><li data-i18n="k4">आवेदन में दी गई जानकारी और दस्तावेज़ सही व असली होने की ज़िम्मेदारी आवेदक की है।</li><li data-i18n="k5">आवेदन की पावती/रसीद संभालकर रखें और सेवा शुल्क व सरकारी शुल्क की रसीद माँगें।</li></ul></section>
+        <section><p class="disclaimer"><span class="l-hi"><b>ध्यान दें:</b> IMI Center एक स्वतंत्र सेवा-सहायता प्रदाता है, सरकारी विभाग या आधिकारिक पोर्टल नहीं। हम फ़ॉर्म भरने और आवेदन में सहायता करते हैं। पात्रता और अंतिम स्वीकृति संबंधित सरकारी विभाग के निर्णय पर निर्भर है; हम स्वीकृति की गारंटी नहीं देते।</span><span class="l-en"><b>Please note:</b> IMI Center is an independent service assistance provider, not a government department or official portal. We assist with form filling and applications. Eligibility and final approval depend on the concerned government department; we do not guarantee approval.</span></p></section>
+        <section id="relatedSec" hidden><h2 data-i18n="relT">संबंधित सेवाएँ</h2><div class="related-list" id="related"></div></section>
       </article>
       <aside class="side-info">
         <section class="buy-card">
@@ -64,19 +75,21 @@
         <button class="primary" id="buy" type="button"></button>
         <div class="alt"><a id="askWa" target="_blank" rel="noopener" data-i18n="askWa">WhatsApp पर पूछें</a><a id="callUs" data-i18n="call">कॉल करें</a></div>
         <p class="buy-note" data-i18n="payNote">अभी भुगतान केंद्र पर होगा। ऑनलाइन भुगतान जल्द शुरू होगा।</p>
+        <p class="buy-note"><span class="l-hi">ऑर्डर से पहले <a href="terms.html">नियम व शर्तें</a> और <a href="refund.html">रिफ़ंड नीति</a> देखें।</span><span class="l-en">Before ordering, see the <a href="terms.html">Terms</a> and <a href="refund.html">Refund policy</a>.</span></p>
       </section>
         <section id="officialSec" hidden><h2 data-i18n="officialT">आधिकारिक स्रोत</h2><p data-i18n="officialP">सबसे नई पात्रता, शुल्क और दस्तावेज़ की जानकारी के लिए आधिकारिक वेबसाइट देखें।</p><a class="primary wide" id="officialLink" target="_blank" rel="noopener" data-i18n="officialBtn">वेबसाइट खोलें ↗</a></section>
-        <section><p class="mini-label" data-i18n="info">सेवा जानकारी</p><dl><div><dt data-i18n="coverage">लागू क्षेत्र</dt><dd id="coverage"></dd></div><div><dt data-i18n="type">प्रकार</dt><dd id="typeVal"></dd></div></dl></section>
+        <section><p class="mini-label" data-i18n="info">सेवा जानकारी</p><dl><div><dt data-i18n="coverage">लागू क्षेत्र</dt><dd id="coverage"></dd></div><div><dt data-i18n="type">प्रकार</dt><dd id="typeVal"></dd></div><div><dt data-i18n="updLbl">अंतिम अपडेट</dt><dd id="updatedVal"></dd></div></dl></section>
       </aside>
     </div>
   </div>
 </main>
-<footer><a class="brand" href="index.html"><span class="brand-mark">I</span><span>IMI <span class="accent">CENTER</span></span></a><span data-i18n="footer">सार्वजनिक सेवाएँ, अब और आसान।</span><span>© 2026 IMI CENTER</span></footer>
-<script src="site-config.js"></script><script src="service.js"></script>
+<footer><a class="brand" href="index.html"><span class="brand-mark">I</span><span>IMI <span class="accent">CENTER</span></span></a><span data-i18n="footer">सार्वजनिक सेवाएँ, अब और आसान।</span><span>© 2026 IMI CENTER</span></footer><div class="legal-strip" id="legal"><p class="l-hi" lang="hi"><b>महत्वपूर्ण सूचना:</b> IMI Center एक स्वतंत्र सेवा-सहायता प्रदाता है। यह कोई सरकारी विभाग, सरकारी एजेंसी या आधिकारिक सरकारी पोर्टल नहीं है। हम फ़ॉर्म भरने, दस्तावेज़ जाँचने और आवेदन में सहायता करते हैं। पात्रता और अंतिम स्वीकृति संबंधित सरकारी विभाग के निर्णय पर निर्भर है — हम किसी स्वीकृति की गारंटी नहीं देते। सरकारी शुल्क और IMI Center का सेवा शुल्क अलग-अलग हैं।</p><p class="l-en" lang="en"><b>Important notice:</b> IMI Center is an independent service assistance provider. It is not a government department, government agency or official government portal. We help with form filling, document checking and application assistance. Eligibility and final approval depend on the decision of the concerned government department — we do not guarantee approval. Government fees and IMI Center’s service fee are separate.</p><p class="legal-auth" data-auth hidden></p><nav class="legal-links" aria-label="Legal"><a href="privacy.html"><span class="l-hi">गोपनीयता नीति</span><span class="l-en">Privacy Policy</span></a><a href="terms.html"><span class="l-hi">नियम व शर्तें</span><span class="l-en">Terms of Service</span></a><a href="refund.html"><span class="l-hi">रिफ़ंड व रद्दीकरण</span><span class="l-en">Refund &amp; Cancellation</span></a></nav></div>
+<script src="site-config.js"></script><script src="rich-text.js"></script><script src="service.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script><script src="firebase-data.js"></script>
 <script src="order.js"></script>
 <script>window.imiStartFresh&&window.imiStartFresh();</script>
+<script src="trust.js" defer></script>
 </body>
 </html>

@@ -63,6 +63,16 @@
 <div class="card"><h3>Links &amp; image</h3><div class="stack">
 <label>Official source URL<input id="serviceUrl" type="url" placeholder="https://..."></label>
 <label>Service image URL<input id="serviceImage" type="url" placeholder="https://.../image.jpg"></label></div></div>
+<div class="card"><h3>Trust &amp; fees</h3><div class="stack">
+<label>Official source name<input id="serviceSourceName" placeholder="e.g. UIDAI, Passport Seva"></label>
+<label>Last verified on (date)<input id="serviceLastVerified" type="date"></label>
+<label>Government fee (English)<input id="serviceGovFee" placeholder="e.g. ₹107 as per official portal"></label>
+<label>Government fee (Hindi)<input id="serviceGovFeeHi" placeholder="जैसे ₹107, आधिकारिक पोर्टल के अनुसार"></label>
+<label>Processing time (English)<input id="serviceProcessing" placeholder="e.g. 7–15 working days"></label>
+<label>Processing time (Hindi)<input id="serviceProcessingHi" placeholder="जैसे 7–15 कार्य दिवस"></label></div></div>
+<div class="card"><h3>FAQ &amp; search</h3><div class="stack">
+<label>FAQ (English) — lines like “Q: …” then “A: …”<textarea id="serviceFaq" rows="6" placeholder="Q: Is approval guaranteed?&#10;A: No. Final approval is decided by the department."></textarea></label>
+<label>FAQ (Hindi)<textarea id="serviceFaqHi" rows="6" placeholder="प्रश्न: क्या स्वीकृति की गारंटी है?&#10;उत्तर: नहीं, अंतिम निर्णय विभाग का होता है।"></textarea></label></div></div>
 </div></div></form></section>
 </main>
 <dialog id="orderDialog"><div class="order-view"><div class="dialog-head"><div><p class="mini-title">ORDER DETAILS</p><h2 id="oNo">–</h2></div><button class="close" id="oClose" type="button">×</button></div>

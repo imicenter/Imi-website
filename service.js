@@ -2,17 +2,20 @@
 const $=s=>document.querySelector(s);
 const SITE=window.IMI_SITE||{};
 const KEY='sevaSetuServices';
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const {esc,rich,parseFaq,fmtDate,hostOf,seoTitle,seoDesc}=window.IMIRich;
+const ROOT=window.IMI_ROOT||'';
 const CAT={identity:['पहचान व दस्तावेज़','IDENTITY & DOCUMENTS'],health:['स्वास्थ्य व आपातकाल','HEALTH & EMERGENCY'],education:['शिक्षा व कौशल','EDUCATION & SKILLS'],welfare:['कल्याण व सहायता','WELFARE & SUPPORT'],community:['सामुदायिक सेवाएँ','COMMUNITY SERVICES']};
 const T={
 hi:{visualNote:'आवेदन से पहले आपकी गाइड',loading:'लोड हो रहा है…',services:'सेवाएँ',help:'मदद',back:'← सेवाओं पर वापस जाएँ',email:'ईमेल',copy:'लिंक कॉपी करें',copied:'लिंक कॉपी हो गया!',getTitle:'यह सेवा पाएँ',apply:'लागू करें',total:'कुल राशि',askWa:'WhatsApp पर पूछें',call:'कॉल करें',
- payNote:'अभी भुगतान केंद्र पर होगा। ऑनलाइन भुगतान जल्द शुरू होगा।',about:'इस सेवा के बारे में',docs:'ज़रूरी दस्तावेज़',know:'ध्यान रखें',k1:'आवेदन से पहले पात्रता और ज़रूरी दस्तावेज़ जाँच लें।',k2:'जहाँ आधिकारिक लिंक दिया हो, वहीं की जानकारी को सही मानें।',k3:'किसी को भी अपना OTP, पासवर्ड या खाते की जानकारी न बताएँ।',
+ payNote:'अभी भुगतान केंद्र पर होगा। ऑनलाइन भुगतान जल्द शुरू होगा।',about:'इस सेवा के बारे में',docs:'ज़रूरी दस्तावेज़',know:'ध्यान रखें',k1:'आवेदन से पहले पात्रता और ज़रूरी दस्तावेज़ जाँच लें।',k2:'जहाँ आधिकारिक लिंक दिया हो, वहीं की जानकारी को सही मानें।',k3:'किसी को भी अपना OTP, पासवर्ड या खाते की जानकारी न बताएँ।',k4:'आवेदन में दी गई जानकारी और दस्तावेज़ सही व असली होने की ज़िम्मेदारी आवेदक की है।',k5:'आवेदन की पावती/रसीद संभालकर रखें और सेवा शुल्क व सरकारी शुल्क की रसीद माँगें।',
+ feeT:'शुल्क की जानकारी',feeSvc:'IMI Center सेवा शुल्क',feeGov:'सरकारी / आधिकारिक शुल्क',feeTime:'अनुमानित समय',feeNote:'सेवा शुल्क हमारी सहायता (फ़ॉर्म भरना, दस्तावेज़ जाँच, आवेदन में मदद) का है। सरकारी शुल्क अलग है और संबंधित विभाग द्वारा तय किया जाता है; वह IMI Center का सेवा शुल्क नहीं है।',govDefault:'आधिकारिक पोर्टल/विभाग के अनुसार — अलग से देय',faqT:'अक्सर पूछे जाने वाले प्रश्न',relT:'संबंधित सेवाएँ',updLbl:'अंतिम अपडेट',updAt:'अंतिम अपडेट',verAt:'अंतिम जाँच',source:'स्रोत',
  officialT:'आधिकारिक स्रोत',officialP:'सबसे नई पात्रता, शुल्क और दस्तावेज़ की जानकारी के लिए आधिकारिक वेबसाइट देखें।',officialBtn:'वेबसाइट खोलें ↗',info:'सेवा जानकारी',coverage:'लागू क्षेत्र',type:'प्रकार',footer:'सार्वजनिक सेवाएँ, अब और आसान।',
  gov:'सरकारी',pvt:'गैर-सरकारी',india:'पूरा भारत',orderPrice:'IMI Center से आवेदन करवाएँ',orderFree:'IMI Center से आवेदन करवाएँ',feeAtCentre:'शुल्क केंद्र पर बताया जाएगा',fee:'सेवा शुल्क',
  couponOk:p=>`कूपन लगा: ${p}% छूट`,couponBad:'कूपन कोड सही नहीं है',couponEmpty:'कूपन कोड लिखें',srcGov:'आधिकारिक सेवा जानकारी',
  nfT:'यह सेवा नहीं मिली',nfP:'हो सकता है यह सेवा हटा दी गई हो या अभी उपलब्ध न हो। आप सीधे हमसे पूछ सकते हैं।',nfBtn:'WhatsApp पर पूछें',waAsk:'नमस्ते, मुझे इस सेवा की जानकारी चाहिए: ',share:'इस सेवा की जानकारी देखें: '},
 en:{visualNote:'Your guide, before you apply',loading:'Loading…',services:'Services',help:'Help',back:'← Back to services',email:'Email',copy:'Copy link',copied:'Link copied!',getTitle:'Get this service',apply:'Apply',total:'Total payable',askWa:'Ask on WhatsApp',call:'Call us',
- payNote:'Pay at the centre for now. Online payment is coming soon.',about:'About this service',docs:'Required documents',know:'What you should know',k1:'Review eligibility and required documents before applying.',k2:'Use the official source wherever an official link is provided.',k3:'Never share OTPs, passwords or sensitive account details.',
+ payNote:'Pay at the centre for now. Online payment is coming soon.',about:'About this service',docs:'Required documents',know:'What you should know',k1:'Review eligibility and required documents before applying.',k2:'Use the official source wherever an official link is provided.',k3:'Never share OTPs, passwords or sensitive account details.',k4:'The applicant is responsible for the accuracy and authenticity of the information and documents provided.',k5:'Keep your acknowledgement/receipt safe, and ask for a receipt for both the service fee and the government fee.',
+ feeT:'Fees explained',feeSvc:'IMI Center service fee',feeGov:'Government / official fee',feeTime:'Estimated time',feeNote:'The service fee is for our assistance (form filling, document checking, help with the application). The government fee is separate and set by the concerned department; it is not IMI Center’s service fee.',govDefault:'As per the official portal/department — payable separately',faqT:'Frequently asked questions',relT:'Related services',updLbl:'Last updated',updAt:'Last updated',verAt:'Last verified',source:'Source',
  officialT:'Official source',officialP:'Check the official website for the latest eligibility, fee and document requirements.',officialBtn:'Open website ↗',info:'SERVICE INFORMATION',coverage:'Coverage',type:'Type',footer:'Public services, made simpler.',
  gov:'Government',pvt:'Non-government',india:'All India',orderPrice:'Apply through IMI Center',orderFree:'Apply through IMI Center',feeAtCentre:'Fee will be told at the centre',fee:'Service fee',
  couponOk:p=>`Coupon applied: ${p}% off`,couponBad:'Invalid coupon code',couponEmpty:'Enter a coupon code',srcGov:'Official service information',
@@ -24,39 +27,12 @@ let svc=null,total=0,base=0,coupon='';
 const money=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const wa=text=>`https://wa.me/${SITE.whatsapp||''}?text=${encodeURIComponent(text)}`;
 
-/* ---- one rich-text renderer: # heading, ## sub, - bullets, [text](url), bare urls, "Heading:" lines ---- */
-function inline(raw){
-  const keep=[];const hold=h=>{keep.push(h);return '\u0000'+(keep.length-1)+'\u0000';};
-  let s=esc(raw);
-  s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,(m,a,u)=>hold(`<a href="${u}" target="_blank" rel="noopener">${a} ↗</a>`));
-  s=s.replace(/(https?:\/\/[^\s<]+)/g,u=>hold(`<a href="${u}" target="_blank" rel="noopener">${u} ↗</a>`));
-  s=s.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<i>$1</i>');
-  return s.replace(/\u0000(\d+)\u0000/g,(m,i)=>keep[i]);
-}
-function rich(text){
-  const out=[];let para=[],list=[],lt='ul';
-  const fp=()=>{if(para.length){out.push(`<p>${para.join(' ')}</p>`);para=[];}};
-  const fl=()=>{if(list.length){out.push(`<${lt}>${list.join('')}</${lt}>`);list=[];}};
-  String(text||'').split(/\r?\n/).forEach(v=>{
-    const line=v.trim();
-    if(!line){fp();fl();return;}
-    if(line.startsWith('## ')){fp();fl();out.push(`<h3>${inline(line.slice(3))}</h3>`);}
-    else if(line.startsWith('# ')){fp();fl();out.push(`<h3>${inline(line.slice(2))}</h3>`);}
-    else if(/^[-•] /.test(line)){fp();if(lt!=='ul')fl();lt='ul';list.push(`<li>${inline(line.replace(/^[-•] /,''))}</li>`);}
-    else if(/^\d+[.)] /.test(line)){fp();if(lt!=='ol')fl();lt='ol';list.push(`<li>${inline(line.replace(/^\d+[.)] /,''))}</li>`);}
-    else if(line.startsWith('> ')){fp();fl();out.push(`<blockquote>${inline(line.slice(2))}</blockquote>`);}
-    else if(/:$/.test(line)&&line.length<65){fp();fl();out.push(`<h3>${inline(line.slice(0,-1))}</h3>`);}
-    else{fl();para.push(inline(line));}
-  });
-  fp();fl();return out.join('');
-}
-
 /* ---- load: Firestore first (always fresh), cached copy only as offline fallback ---- */
 function cached(id,name){
   try{return JSON.parse(localStorage.getItem(KEY)||'[]').find(s=>(id&&s.id===id)||(!id&&name&&s.name===name))||null;}catch{return null;}
 }
 async function load(){
-  const p=new URLSearchParams(location.search),id=p.get('id'),name=p.get('name');
+  const p=new URLSearchParams(location.search),id=p.get('id')||window.IMI_SERVICE_ID||'',name=p.get('name');
   let s=null;
   try{
     const col=window.sevaDb.collection('services');
@@ -69,7 +45,7 @@ async function load(){
 }
 
 function notFound(){
-  $('#state').innerHTML=`<h2>${esc(t('nfT'))}</h2><p>${esc(t('nfP'))}</p><a class="primary" target="_blank" rel="noopener" href="${esc(wa(t('waAsk')))}">${esc(t('nfBtn'))}</a><br><a class="back-link" style="display:inline-block;margin-top:18px" href="index.html#services">${esc(t('back'))}</a>`;
+  $('#state').innerHTML=`<h2>${esc(t('nfT'))}</h2><p>${esc(t('nfP'))}</p><a class="primary" target="_blank" rel="noopener" href="${esc(wa(t('waAsk')))}">${esc(t('nfBtn'))}</a><br><a class="back-link" style="display:inline-block;margin-top:18px" href="${ROOT}index.html#services">${esc(t('back'))}</a>`;
 }
 
 function paintPrice(){
@@ -88,7 +64,7 @@ function paint(){
   $('#languageToggle').textContent=lang==='hi'?'English':'हिंदी';
   if(!svc)return;
   const nm=lang==='hi'&&svc.hi?svc.hi:svc.name,ds=lang==='hi'&&svc.hiDesc?svc.hiDesc:(svc.desc||'');
-  document.title=`${nm} | IMI CENTER`;
+  document.title=seoTitle(svc,lang);const md=document.querySelector('meta[name=description]');if(md)md.content=seoDesc(svc,lang);
   $('#title').textContent=nm;$('#description').textContent=ds;
   $('#eyebrow').textContent=(CAT[svc.category]||CAT.identity)[lang==='hi'?0:1];
   $('#coverName').textContent=nm;$('#coverCat').textContent=(CAT[svc.category]||CAT.identity)[lang==='hi'?0:1];
@@ -102,6 +78,20 @@ function paint(){
   $('#docsSec').hidden=!docs.length;$('#docs').innerHTML=docs.map(d=>`<li>${esc(d)}</li>`).join('');
   const url=/^https?:\/\//.test(svc.url||'')?svc.url:'';
   $('#officialSec').hidden=!url;if(url)$('#officialLink').href=url;
+  /* fees: IMI service fee and government fee are always shown separately */
+  $('#feeSvcVal').textContent=base>0?money(base):t('feeAtCentre');
+  const govTxt=lang==='hi'&&svc.govFeeHi?svc.govFeeHi:(svc.govFee||'');
+  const showGov=gov||!!govTxt;
+  $('#feeGovVal').parentElement.hidden=!showGov;$('#feeGovVal').textContent=govTxt||t('govDefault');
+  const tm=lang==='hi'&&svc.processingTimeHi?svc.processingTimeHi:(svc.processingTime||'');
+  $('#feeTimeRow').hidden=!tm;$('#feeTimeVal').textContent=tm;
+  /* last updated + official source */
+  const when=svc.lastVerified||svc.updatedAt,updTxt=fmtDate(when,lang),srcName=svc.sourceName||hostOf(url);
+  $('#updatedLine').innerHTML=updTxt?esc(t(svc.lastVerified?'verAt':'updAt'))+': '+esc(updTxt)+(url&&srcName?' · '+esc(t('source'))+': <a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(srcName)+' ↗</a>':''):'';
+  $('#updatedVal').textContent=updTxt||'–';
+  /* FAQ */
+  const faq=parseFaq(lang==='hi'&&svc.faqHi?svc.faqHi:(svc.faq||svc.faqHi));
+  $('#faqSec').hidden=!faq.length;$('#faq').innerHTML=faq.map(f=>`<details class="faq"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('');
   const img=/^https?:\/\//.test(svc.image||'')?svc.image:'';
   $('#svcImg').hidden=!img;if(img){$('#svcImg').src=img;$('#svcImg').alt=nm;}
   $('#askWa').href=wa(t('waAsk')+nm);
@@ -137,7 +127,7 @@ function show(s){
   if(!bound){bind();bound=true;}
   paint();shown=true;
 }
-const q0=new URLSearchParams(location.search),c0=cached(q0.get('id'),q0.get('name'));
+const q0=new URLSearchParams(location.search),c0=cached(q0.get('id')||window.IMI_SERVICE_ID||'',q0.get('name'));
 if(c0&&c0.status!=='Draft')show(c0);
 let started=false;
 function startFresh(){

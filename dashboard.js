@@ -1,10 +1,18 @@
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pretty={identity:'Identity & documents',health:'Health & emergency',education:'Education & skills',welfare:'Welfare & support',community:'Community services'};
+/* role-based screen (owner = everything, editor = services only, staff = orders only). Real enforcement is in firestore.rules. */
+(()=>{const r=window.IMI_ROLE||'';const sm=document.querySelector('.account small');
+  if(sm)sm.textContent=({owner:'Owner account',editor:'Editor account',staff:'Staff account'})[r]||sm.textContent;
+  const hide=sel=>document.querySelectorAll(sel).forEach(e=>e.hidden=true);
+  if(r!=='owner')hide('#oDelete');
+  if(r==='staff')hide('#addService,#addService2,#importJson,#importJson2,#saveService');
+  if(r==='editor')hide('[data-nav="orders"]');
+})();
 const col=sevaDb.collection('services');
 const form=$('#serviceForm'),table=$('#serviceTable');let editorOpen=false;
 const dialog={showModal(){editorOpen=true;location.hash='#editor';},close(){editorOpen=false;location.hash='#services';}};
-const FIELDS=[['serviceName','name'],['serviceHindi','hi'],['serviceCategory','category'],['serviceState','state'],['serviceDesc','desc'],['serviceHindiDesc','hiDesc'],['serviceLongDesc','longDesc'],['serviceLongDescHi','longDescHi'],['serviceDocuments','documents'],['serviceDocumentsHi','documentsHi'],['serviceUrl','url'],['serviceImage','image'],['serviceType','type'],['serviceStatus','status'],['servicePrice','price'],['serviceOfferPrice','offerPrice'],['serviceCoupon','coupon'],['serviceCouponDiscount','couponDiscount'],['serviceDiscovery','discovery'],['serviceViews','views']];
+const FIELDS=[['serviceName','name'],['serviceHindi','hi'],['serviceCategory','category'],['serviceState','state'],['serviceDesc','desc'],['serviceHindiDesc','hiDesc'],['serviceLongDesc','longDesc'],['serviceLongDescHi','longDescHi'],['serviceDocuments','documents'],['serviceDocumentsHi','documentsHi'],['serviceUrl','url'],['serviceImage','image'],['serviceType','type'],['serviceStatus','status'],['servicePrice','price'],['serviceOfferPrice','offerPrice'],['serviceCoupon','coupon'],['serviceCouponDiscount','couponDiscount'],['serviceDiscovery','discovery'],['serviceViews','views'],['serviceSourceName','sourceName'],['serviceLastVerified','lastVerified'],['serviceGovFee','govFee'],['serviceGovFeeHi','govFeeHi'],['serviceProcessing','processingTime'],['serviceProcessingHi','processingTimeHi'],['serviceFaq','faq'],['serviceFaqHi','faqHi']];
 let services=[];
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
 const slug=n=>n.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'service-'+Date.now();
@@ -17,12 +25,12 @@ function render(){
   const q=$('#tableSearch').value.toLowerCase(),f=$('#statusFilter').value;
   $('#mTotal').textContent=services.length;$('#mPub').textContent=services.filter(s=>s.status==='Published').length;$('#mDraft').textContent=services.filter(s=>s.status!=='Published').length;
   const list=services.filter(s=>(f==='all'||s.status===f)&&`${s.name} ${s.hi} ${s.state}`.toLowerCase().includes(q));
-  table.innerHTML=list.map(s=>{const st=s.status==='Published'?'Published':'Draft';const price=s.offerPrice&&s.offerPrice<s.price?s.offerPrice:s.price;return `<tr><td><strong>${esc(s.name)}</strong><small>${esc(s.hi)}</small></td><td>${esc(pretty[s.category]||s.category)}</td><td>${price?'₹'+esc(price):'–'}</td><td>${fmt(s.updatedAt)}</td><td><span class="status ${st.toLowerCase()}">${st}</span></td><td class="row-actions"><button class="edit" data-edit="${esc(s.id)}">Edit</button><button class="edit" data-link="${esc(s.id)}">Link</button><button class="edit danger" data-del="${esc(s.id)}">Delete</button></td></tr>`;}).join('')||'<tr><td colspan="6">No services yet. Click “Add service”.</td></tr>';
+  table.innerHTML=list.map(s=>{const st=s.status==='Published'?'Published':'Draft';const price=s.offerPrice&&s.offerPrice<s.price?s.offerPrice:s.price;return `<tr><td><strong>${esc(s.name)}</strong><small>${esc(s.hi)}</small></td><td>${esc(pretty[s.category]||s.category)}</td><td>${price?'₹'+esc(price):'–'}</td><td>${fmt(s.updatedAt)}</td><td><span class="status ${st.toLowerCase()}">${st}</span></td><td class="row-actions"><button class="edit" data-edit="${esc(s.id)}">Edit</button><button class="edit" data-link="${esc(s.id)}">Link</button>${window.IMI_ROLE==='owner'?`<button class="edit danger" data-del="${esc(s.id)}">Delete</button>`:''}</td></tr>`;}).join('')||'<tr><td colspan="6">No services yet. Click “Add service”.</td></tr>';
 }
 table.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.edit)openEdit(b.dataset.edit);
-  if(b.dataset.link){const s=services.find(x=>x.id===b.dataset.link);const url=location.origin+location.pathname.replace('dashboard.html','')+'service.html?id='+encodeURIComponent(s.id);navigator.clipboard?.writeText(url).then(()=>toast('Link copied'),()=>prompt('Copy link:',url));}
+  if(b.dataset.link){const s=services.find(x=>x.id===b.dataset.link);const url=location.origin+location.pathname.replace('dashboard.html','')+'services/'+encodeURIComponent(s.id)+'/';navigator.clipboard?.writeText(url).then(()=>toast('Link copied'),()=>prompt('Copy link:',url));}
   if(b.dataset.del){const s=services.find(x=>x.id===b.dataset.del);if(confirm('Delete “'+s.name+'” permanently?'))col.doc(s.id).delete().then(()=>toast('Deleted')).catch(x=>alert('Delete failed: '+x.code));}
 });
 function openEdit(id){
@@ -36,7 +44,7 @@ form.addEventListener('submit',async e=>{
   if(e.submitter?.value==='cancel')return;
   e.preventDefault();
   const num=id=>Number($('#'+id).value)||0;
-  const obj={name:$('#serviceName').value.trim(),hi:$('#serviceHindi').value.trim(),category:$('#serviceCategory').value,state:$('#serviceState').value,desc:$('#serviceDesc').value.trim(),hiDesc:$('#serviceHindiDesc').value.trim(),longDesc:$('#serviceLongDesc').value,longDescHi:$('#serviceLongDescHi').value,documents:$('#serviceDocuments').value,documentsHi:$('#serviceDocumentsHi').value,url:$('#serviceUrl').value.trim(),image:$('#serviceImage').value.trim(),type:$('#serviceType').value,status:$('#serviceStatus').value,price:num('servicePrice'),offerPrice:num('serviceOfferPrice'),coupon:$('#serviceCoupon').value.trim().toUpperCase(),couponDiscount:num('serviceCouponDiscount'),discovery:$('#serviceDiscovery').value,views:num('serviceViews'),updatedAt:new Date().toISOString()};
+  const obj={name:$('#serviceName').value.trim(),hi:$('#serviceHindi').value.trim(),category:$('#serviceCategory').value,state:$('#serviceState').value,desc:$('#serviceDesc').value.trim(),hiDesc:$('#serviceHindiDesc').value.trim(),longDesc:$('#serviceLongDesc').value,longDescHi:$('#serviceLongDescHi').value,documents:$('#serviceDocuments').value,documentsHi:$('#serviceDocumentsHi').value,url:$('#serviceUrl').value.trim(),image:$('#serviceImage').value.trim(),type:$('#serviceType').value,status:$('#serviceStatus').value,price:num('servicePrice'),offerPrice:num('serviceOfferPrice'),coupon:$('#serviceCoupon').value.trim().toUpperCase(),couponDiscount:num('serviceCouponDiscount'),discovery:$('#serviceDiscovery').value,views:num('serviceViews'),sourceName:$('#serviceSourceName').value.trim(),lastVerified:$('#serviceLastVerified').value,govFee:$('#serviceGovFee').value.trim(),govFeeHi:$('#serviceGovFeeHi').value.trim(),processingTime:$('#serviceProcessing').value.trim(),processingTimeHi:$('#serviceProcessingHi').value.trim(),faq:$('#serviceFaq').value,faqHi:$('#serviceFaqHi').value,updatedAt:new Date().toISOString()};
   let id=$('#editId').value;
   if(!id){id=slug(obj.name);if(services.some(s=>s.id===id))id+='-'+Date.now();}
   const btn=$('#saveService');btn.disabled=true;btn.textContent='Saving…';
@@ -211,7 +219,9 @@ function impNormalize(raw){
   const o={},w=[];
   if(!raw||typeof raw!=='object'||Array.isArray(raw))return{o,w,err:'Each service must be a JSON object { ... }.'};
   const has=k=>raw[k]!==undefined&&raw[k]!==null&&raw[k]!=='';
-  ['name','hi','desc','hiDesc','url','image','discovery'].forEach(k=>{if(has(k))o[k]=String(raw[k]).trim();});
+  ['name','hi','desc','hiDesc','url','image','discovery','sourceName','govFee','govFeeHi','processingTime','processingTimeHi'].forEach(k=>{if(has(k))o[k]=String(raw[k]).trim();});
+  ['faq','faqHi'].forEach(k=>{if(has(k))o[k]=impText2(raw[k]).trim();});
+  if(has('lastVerified')){const d=String(raw.lastVerified).trim().slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(d))o.lastVerified=d;else w.push('lastVerified must look like 2026-11-29');}
   ['longDesc','longDescHi'].forEach(k=>{if(has(k))o[k]=impText2(raw[k]).trim();});
   ['documents','documentsHi'].forEach(k=>{if(has(k))o[k]=impLines(raw[k]);});
   ['price','offerPrice','couponDiscount','views'].forEach(k=>{if(has(k)){const n=Number(raw[k]);if(Number.isFinite(n)&&n>=0)o[k]=n;else w.push(k+' must be a number');}});

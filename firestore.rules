@@ -1,26 +1,104 @@
-// ORDERS ke rules - Firebase Console > Firestore Database > Rules me apne maujooda rules ke andar
-// (rules_version / service cloud.firestore / match /databases/{database}/documents { ... } ke andar)
-// sirf yeh `match /orders/{orderId}` block jodein. Baaki rules (services, siteStats) jaise hain waise rakhein.
+// ============================================================================
+// IMI CENTER - Firestore security rules (complete file; replaces the old one)
+//
+// Firebase Console > Firestore Database > Rules > paste this whole file > Publish
+//
+// DO THIS FIRST (otherwise you lock yourself out of the dashboard):
+//   Firestore Database > Start collection  "admins"
+//   Document ID = your login UID (Authentication > Users > "User UID")
+//   Field  role  (string) = owner
+//   Optional extra people:  role = editor (services only)  or  role = staff (orders only)
+//
+// Who can do what
+//   Public visitor : read Published services, send an order, count a visit
+//   owner          : everything (including deleting services and orders)
+//   editor         : create/edit services (no orders)
+//   staff          : read orders and update their status (no services editing)
+// ============================================================================
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
 
-match /orders/{orderId} {
-  // Koi bhi visitor order bhej sakta hai, par sirf sahi format me
-  allow create: if request.resource.data.keys().hasOnly([
-      'orderNo','serviceId','serviceName','serviceHi','price','coupon','total',
-      'name','mobile','address','note','status','paymentStatus','paymentMethod',
-      'page','lang','createdAt'])
-    && request.resource.data.name is string
-    && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
-    && request.resource.data.mobile is string
-    && request.resource.data.mobile.matches('^[6-9][0-9]{9}$')
-    && request.resource.data.serviceName is string
-    && request.resource.data.serviceName.size() >= 1 && request.resource.data.serviceName.size() <= 200
-    && request.resource.data.address is string && request.resource.data.address.size() <= 300
-    && request.resource.data.note is string && request.resource.data.note.size() <= 500
-    && request.resource.data.total is number
-    && request.resource.data.total >= 0 && request.resource.data.total < 1000000
-    && request.resource.data.status == 'New'
-    && request.resource.data.paymentStatus == 'Pending';
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function role() { return get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role; }
+    function isOwner() { return isAdmin() && role() == 'owner'; }
+    function canEditServices() { return isAdmin() && role() in ['owner', 'editor']; }
+    function canHandleOrders() { return isAdmin() && role() in ['owner', 'staff']; }
 
-  // Padhna, status badalna, delete karna - sirf login kiya hua admin
-  allow read, update, delete: if request.auth != null;
+    // Who is an admin. A signed-in person can read ONLY their own entry. Nobody can write from the app:
+    // add or remove admins in the Firebase Console.
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // Public site: only Published services are readable. Drafts are visible to admins only.
+    match /services/{id} {
+      allow get, list: if resource.data.status == 'Published' || isAdmin();
+      allow create, update: if canEditServices();
+      allow delete: if isOwner();
+    }
+
+    // Customer orders. Anyone may create one, but only in this exact shape (no extra fields, size limits).
+    match /orders/{orderId} {
+      allow create: if request.resource.data.keys().hasOnly([
+            'orderNo','serviceId','serviceName','serviceHi','price','coupon','total',
+            'name','mobile','address','note','status','paymentStatus','paymentMethod',
+            'page','lang','consent','termsVersion','createdAt'])
+        && request.resource.data.keys().hasAll([
+            'orderNo','serviceName','name','mobile','status','paymentStatus','createdAt'])
+        && request.resource.data.orderNo is string && request.resource.data.orderNo.size() <= 30
+        && request.resource.data.serviceId is string && request.resource.data.serviceId.size() <= 200
+        && request.resource.data.serviceName is string
+        && request.resource.data.serviceName.size() >= 1 && request.resource.data.serviceName.size() <= 200
+        && request.resource.data.serviceHi is string && request.resource.data.serviceHi.size() <= 200
+        && request.resource.data.coupon is string && request.resource.data.coupon.size() <= 40
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
+        && request.resource.data.mobile is string
+        && request.resource.data.mobile.matches('^[6-9][0-9]{9}$')
+        && request.resource.data.address is string && request.resource.data.address.size() <= 300
+        && request.resource.data.note is string && request.resource.data.note.size() <= 500
+        && request.resource.data.price is number
+        && request.resource.data.price >= 0 && request.resource.data.price < 1000000
+        && request.resource.data.total is number
+        && request.resource.data.total >= 0 && request.resource.data.total < 1000000
+        && request.resource.data.status == 'New'
+        && request.resource.data.paymentStatus == 'Pending'
+        && request.resource.data.paymentMethod is string && request.resource.data.paymentMethod.size() <= 40
+        && request.resource.data.page is string && request.resource.data.page.size() <= 100
+        && request.resource.data.lang in ['hi', 'en']
+        && request.resource.data.createdAt is string && request.resource.data.createdAt.size() <= 40
+        && (!('consent' in request.resource.data) || request.resource.data.consent == true)
+        && (!('termsVersion' in request.resource.data)
+            || (request.resource.data.termsVersion is string && request.resource.data.termsVersion.size() <= 20));
+
+      allow get, list: if canHandleOrders();
+
+      // Staff can only change the handling fields, never the customer's details.
+      allow update: if canHandleOrders()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paymentStatus', 'adminNote', 'updatedAt'])
+        && request.resource.data.get('adminNote', '') is string
+        && request.resource.data.get('adminNote', '').size() <= 1000;
+
+      allow delete: if isOwner();
+    }
+
+    // Visit counter: a visitor can only add exactly +1 to the counter.
+    match /siteStats/{doc} {
+      allow read: if isAdmin();
+      allow create: if doc == 'summary'
+        && request.resource.data.keys().hasOnly(['visitors', 'lastVisit'])
+        && request.resource.data.visitors == 1
+        && request.resource.data.lastVisit is string;
+      allow update: if doc == 'summary'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visitors', 'lastVisit'])
+        && request.resource.data.visitors == resource.data.visitors + 1
+        && request.resource.data.lastVisit is string;
+      allow delete: if false;
+    }
+
+    // Everything else is closed.
+  }
 }

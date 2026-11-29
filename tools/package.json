@@ -1,0 +1,8 @@
+{
+  "name": "imi-site-tools",
+  "private": true,
+  "description": "Build tools for the IMI Center website (SEO pages, sitemap).",
+  "dependencies": {
+    "jsdom": "^24.1.3"
+  }
+}

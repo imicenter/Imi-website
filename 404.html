@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>पेज नहीं मिला | IMI Center</title>
+<script>
+/* A service page that is not built yet (new service) still works: open it through the live loader. */
+(function(){var p=location.pathname,i=p.indexOf('/services/');
+ if(i>-1){var id=p.slice(i+10).replace(/\/+$/,'').split('/')[0];
+  if(id){try{id=decodeURIComponent(id);}catch(e){}location.replace(p.slice(0,i+1)+'service.html?id='+encodeURIComponent(id));}}})();
+</script>
+<style>body{margin:0;background:#f8f5ed;color:#173630;font:16px/1.7 'DM Sans','Noto Sans Devanagari',sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px}h1{font:400 30px Georgia,serif;margin:0 0 8px}a{display:inline-block;margin-top:16px;background:#e96935;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:700}</style></head>
+<body><div><h1>पेज नहीं मिला / Page not found</h1><p>यह पेज मौजूद नहीं है। होम पेज से सेवा खोजें।<br>This page does not exist. Find the service from the home page.</p><a id="home" href="/">होम / Home</a></div>
+<script>(function(){var h=location.hostname.indexOf('github.io')>-1,seg=location.pathname.split('/')[1];document.getElementById('home').href=h&&seg?'/'+seg+'/':'/';})();</script></body></html>
