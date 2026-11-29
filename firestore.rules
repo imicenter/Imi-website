@@ -1,82 +1,26 @@
-rules_version = '2';
-// IMI CENTER - complete Firestore rules.
-// Firebase Console > Firestore Database > Rules: replace everything with this file and Publish.
-service cloud.firestore {
-  match /databases/{database}/documents {
+// ORDERS ke rules - Firebase Console > Firestore Database > Rules me apne maujooda rules ke andar
+// (rules_version / service cloud.firestore / match /databases/{database}/documents { ... } ke andar)
+// sirf yeh `match /orders/{orderId}` block jodein. Baaki rules (services, siteStats) jaise hain waise rakhein.
 
-    // ---- who may use the admin panel: a document admins/{uid} with role 'admin' or 'staff' ----
-    // SIMPLE MODE (current): any signed-in user is a full admin. Create users only in Firebase Authentication.
-    // LATER, for staff roles: delete these two functions and use the commented STRICT versions below.
-    function isStaff() { return request.auth != null; }
-    function isAdmin() { return request.auth != null; }
+match /orders/{orderId} {
+  // Koi bhi visitor order bhej sakta hai, par sirf sahi format me
+  allow create: if request.resource.data.keys().hasOnly([
+      'orderNo','serviceId','serviceName','serviceHi','price','coupon','total',
+      'name','mobile','address','note','status','paymentStatus','paymentMethod',
+      'page','lang','createdAt'])
+    && request.resource.data.name is string
+    && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
+    && request.resource.data.mobile is string
+    && request.resource.data.mobile.matches('^[6-9][0-9]{9}$')
+    && request.resource.data.serviceName is string
+    && request.resource.data.serviceName.size() >= 1 && request.resource.data.serviceName.size() <= 200
+    && request.resource.data.address is string && request.resource.data.address.size() <= 300
+    && request.resource.data.note is string && request.resource.data.note.size() <= 500
+    && request.resource.data.total is number
+    && request.resource.data.total >= 0 && request.resource.data.total < 1000000
+    && request.resource.data.status == 'New'
+    && request.resource.data.paymentStatus == 'Pending';
 
-    /* STRICT versions (need admins/{uid} documents, see README-ADMIN.md):
-    function isStaff() {
-      return request.auth != null
-        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('active', true) != false;
-    }
-    function isAdmin() {
-      return isStaff()
-        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin';
-    }
-    */
-
-    // Admin accounts. Create the first one by hand in the Console (see README-ADMIN.md).
-    match /admins/{uid} {
-      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
-      allow write: if isAdmin();
-    }
-
-    // Services: public sees only Published; staff add/edit/publish; only admin deletes.
-    match /services/{id} {
-      allow read: if resource.data.status == 'Published' || isStaff();
-      allow create, update: if isStaff();
-      allow delete: if isAdmin();
-    }
-
-    // Updates (jobs, admissions, admit cards, results, dates, announcements).
-    match /updates/{id} {
-      allow read: if resource.data.status == 'Published' || isStaff();
-      allow create, update: if isStaff()
-        && (request.resource.data.status != 'Published'
-            || (request.resource.data.sourceUrl is string
-                && request.resource.data.sourceUrl.matches('^https?://.+')));
-      allow delete: if isAdmin();
-    }
-
-    // Staff / branch list used for assigning orders.
-    match /team/{id} {
-      allow read: if isStaff();
-      allow write: if isAdmin();
-    }
-
-    // Visitor counter: anyone may bump it, only staff read it.
-    match /siteStats/{id} {
-      allow read: if isStaff();
-      allow create, update: if request.resource.data.keys().hasOnly(['visitors', 'lastVisit']);
-    }
-
-    // Orders: anyone may place one (strictly validated); only staff see / manage; only admin deletes.
-    match /orders/{orderId} {
-      allow create: if request.resource.data.keys().hasOnly([
-          'orderNo','serviceId','serviceName','serviceHi','price','coupon','total',
-          'name','mobile','address','note','status','paymentStatus','paymentMethod',
-          'page','lang','createdAt'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
-        && request.resource.data.mobile is string
-        && request.resource.data.mobile.matches('^[6-9][0-9]{9}$')
-        && request.resource.data.serviceName is string
-        && request.resource.data.serviceName.size() >= 1 && request.resource.data.serviceName.size() <= 200
-        && request.resource.data.address is string && request.resource.data.address.size() <= 300
-        && request.resource.data.note is string && request.resource.data.note.size() <= 500
-        && request.resource.data.total is number
-        && request.resource.data.total >= 0 && request.resource.data.total < 1000000
-        && request.resource.data.status == 'New'
-        && request.resource.data.paymentStatus == 'Pending';
-      allow read, update: if isStaff();
-      allow delete: if isAdmin();
-    }
-  }
+  // Padhna, status badalna, delete karna - sirf login kiya hua admin
+  allow read, update, delete: if request.auth != null;
 }

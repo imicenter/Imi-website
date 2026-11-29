@@ -23,12 +23,11 @@ const link=s=>s.name==='Aadhaar services'?'service-details.html':s.name==='Fresh
 function render(){
   const q=$('#searchInput').value.trim().toLowerCase(),st=$('#stateFilter').value;
   const list=services.filter(s=>s.status!=='Draft'&&(cat==='all'||s.category===cat)&&(kind==='all'||(kind==='gov')===(s.type==='GOVERNMENT'))&&(st==='all'||s.state===st||s.state==='All India')&&(!q||`${s.name} ${s.hi} ${s.desc} ${s.hiDesc}`.toLowerCase().includes(q)));
-  list.sort((x,y)=>(y.featured?1:0)-(x.featured?1:0));
   $('#resultCount').textContent=`${list.length} ${t('svc')}`;
   $('#serviceGrid').innerHTML=list.length?list.map(s=>{
     const name=lang==='hi'?s.hi:s.name,desc=lang==='hi'?s.hiDesc:s.desc,gov=s.type==='GOVERNMENT';
     const price=s.price?`<div class="price">${s.offerPrice&&s.offerPrice<s.price?`<s>₹${esc(s.price)}</s> <b>₹${esc(s.offerPrice)}</b>`:`<b>₹${esc(s.price)}</b>`}<small>${t('fee')}</small></div>`:'';
-    const tag=(s.discovery||(s.featured?'popular':''))&&t(s.discovery||'popular')?`<span class="tag ${esc(s.discovery||'popular')}">${t(s.discovery||'popular')}</span>`:'';
+    const tag=s.discovery&&t(s.discovery)?`<span class="tag ${esc(s.discovery)}">${t(s.discovery)}</span>`:'';
     return `<article class="card">${s.image?`<img src="${esc(s.image)}" alt="${esc(s.name)}" loading="lazy">`:''}<div class="badges"><span class="badge ${gov?'gov':'pvt'}">${gov?t('gov'):t('pvt')}</span>${tag}</div><h3>${esc(name)}</h3><p>${esc(desc)}</p>${price}<div class="card-foot"><a class="more" href="${link(s)}">${t('order')}</a><a class="wa-link" target="_blank" rel="noopener" href="${wa(t('wa')+s.name)}" aria-label="WhatsApp">WhatsApp</a></div></article>`;
   }).join(''):`<p class="empty">${t('none')}</p>`;
 }
